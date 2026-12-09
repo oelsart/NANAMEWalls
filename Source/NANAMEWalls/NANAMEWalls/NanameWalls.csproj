@@ -4,10 +4,7 @@
     <OutDir>..\..\..\1.7\Assemblies</OutDir>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.2" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Properties\" />
+    <PackageReference Include="Lib.Harmony" Version="3.0.*-*" />
   </ItemGroup>
 
 </Project>
