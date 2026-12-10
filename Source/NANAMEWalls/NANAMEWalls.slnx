@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/DevTools/">
+    <Project Path="../DevTools/DevTools.TestAdapter/DevTools.TestAdapter.csproj" />
+    <Project Path="../DevTools/DevTools/DevTools.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="../../Round.cs" />
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="NANAMEWalls/NanameWalls.csproj" />
+  <Project Path="NANAMEWallsWorker/NanameWallsWorker.csproj" />
+  <Project Path="Test_NanameWalls/Test_NanameWalls.csproj" />
+</Solution>

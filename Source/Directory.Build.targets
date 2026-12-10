@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)'=='DevTools' or '$(MSBuildProjectName)'=='DevTools.TestAdapter'">
+    <OutDir>$(MSBuildThisFileDirectory)..\Test\Assemblies\</OutDir>
+  </PropertyGroup>
+</Project>

@@ -1,10 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>NANAMEWalls</RootNamespace>
-    <OutDir>..\..\..\1.7\Assemblies</OutDir>
+    <OutDir>$(ModDir)1.7\Assemblies</OutDir>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="3.0.*-*" />
   </ItemGroup>
-
 </Project>

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>NANAMEWalls</RootNamespace>
-    <OutDir>..\..\..\1.7\Assemblies</OutDir>
+    <OutDir>$(ModDir)1.7\Assemblies</OutDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,9 +15,20 @@
     <ProjectReference Include="..\NANAMEWalls\NanameWalls.csproj" />
   </ItemGroup>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Exec
-      Command="powershell.exe -ExecutionPolicy Bypass -File &quot;$(ProjectDir)UpdateAboutXmlVersion.ps1&quot; -AboutXmlPath &quot;$(TargetPath)\..\..\..\About\About.xml&quot; -BuiltDllPath &quot;$(TargetPath)&quot;" />
+  <Target Name="UpdateVersion"
+          AfterTargets="PostBuildEvent">
+    <GetAssemblyIdentity AssemblyFiles="$(TargetPath)">
+      <Output TaskParameter="Assemblies" ItemName="_BuiltAssemblyIdentity" />
+    </GetAssemblyIdentity>
+    <PropertyGroup>
+      <_BuiltAssemblyVersion>@(_BuiltAssemblyIdentity->'%(Version)')</_BuiltAssemblyVersion>
+      <_AboutModVersion>$([System.Version]::Parse('$(_BuiltAssemblyVersion)').ToString(3))</_AboutModVersion>
+      <_AboutXmlPath>$([System.IO.Path]::GetFullPath('$(ModDir)/About/About.xml', '$(MSBuildProjectDirectory)'))</_AboutXmlPath>
+    </PropertyGroup>
+    <XmlPoke XmlInputPath="$(_AboutXmlPath)"
+             Query="/ModMetaData/modVersion"
+             Value="$(_AboutModVersion)" />
+    <Message Text="NanameWalls: $(_AboutModVersion)" Importance="high" />
   </Target>
 
 </Project>
