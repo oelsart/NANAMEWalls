@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  checks: write
+  contents: write
+  packages: read
+
+jobs:
+  build_and_test:
+    uses: ./.github/workflows/buildandtest.yml
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build_and_test
+    if: github.event_name == 'push'
+    environment: Steam
+    env:
+      WORKSHOP_ID: 3543791340
+    steps:
+      - name: Download release package
+        uses: actions/download-artifact@v8
+        with:
+          name: NanameWalls
+          path: release-artifact/NanameWalls
+
+      - name: Package GitHub Release asset
+        run: |
+          (cd release-artifact && zip -qr "$GITHUB_WORKSPACE/NanameWalls-${GITHUB_REF_NAME}.zip" NanameWalls)
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: NanameWalls-${{ github.ref_name }}.zip
+
+      - name: Deploy to Steam Workshop
+        uses: m00nl1ght-dev/steam-workshop-deploy@v4
+        with:
+          username: ${{ secrets.STEAM_USERNAME }}
+          configVdf: ${{ secrets.STEAM_CONFIG_VDF }}
+          path: release-artifact/NanameWalls
+          appId: 294100
+          publishedFileId: ${{ env.WORKSHOP_ID }}
+          changeNote: ${{ github.ref_name }}
+          
+      - name: Discord Notification
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_UPDATE }}
+          title: 'Naname Walls: ${{ github.ref_name }}'
+          username: LS & Co. (GitHub Division)
+          url: "https://steamcommunity.com/sharedfiles/filedetails/?id=${{ env.WORKSHOP_ID }}"

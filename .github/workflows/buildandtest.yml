@@ -1,0 +1,116 @@
+name: Build and Test
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Stage RimWorld
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/stage-rimworld-image.sh"
+
+      - name: Download Harmony from Workshop
+        run: |
+          if ! dpkg-query -W -f='${Status}' lib32gcc-s1 2>/dev/null | grep -q 'install ok installed'; then
+            sudo apt-get update
+            sudo apt-get install -y lib32gcc-s1
+          fi
+          bash "$GITHUB_WORKSPACE/.github/scripts/download-build-dependencies.sh"
+
+      - name: Build release
+        run: |
+          dotnet build Source/NANAMEWalls/NANAMEWallsWorker/NanameWallsWorker.csproj \
+            --configuration Release /p:RefDir="$RimWorldDirectory" /p:UseKrafsPackageRef=false
+          test -f 1.7/Assemblies/NanameWalls.dll
+          test -f 1.7/Assemblies/NanameWallsWorker.dll
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v7
+        with:
+          name: NanameWalls
+          if-no-files-found: error
+          path: |
+            1.6
+            1.7
+            About
+            Common
+            DefaultSettings.xml
+            LICENSE
+            LoadFolders.xml
+
+      - name: Build test assemblies
+        run: |
+          dotnet build Source/NANAMEWalls/Test_NanameWalls/Test_NanameWalls.csproj \
+            --configuration Release /p:RefDir="$RimWorldDirectory" /p:UseKrafsPackageRef=false
+          test -f Test/Assemblies/Test_NanameWalls.dll
+          test -f Test/Assemblies/DevTools.dll
+          test -f Test/Assemblies/DevTools.TestAdapter.dll
+
+      - name: Install packaged mod and test assemblies
+        uses: actions/download-artifact@v8
+        with:
+          name: NanameWalls
+          path: ${{ runner.temp }}/rimworld/Mods/NanameWalls
+
+      - name: Configure tests
+        run: |
+          mod="$RimWorldDirectory/Mods/NanameWalls"
+          mkdir -p "$mod/Test/Assemblies"
+          cp Test/Assemblies/DevTools.dll Test/Assemblies/Test_NanameWalls.dll "$mod/Test/Assemblies/"
+          ln -s "$STEAM_WORKSHOP_ROOT/2009463077" "$RimWorldDirectory/Mods/Harmony"
+          config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config"
+          mkdir -p "$config_dir"
+          cp Test/ModsConfig.xml "$config_dir/ModsConfig.xml"
+          cat > "$RUNNER_TEMP/remote.runsettings" <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <RunSettings>
+            <TestRunParameters>
+              <Parameter name="DevTools.PackageId" value="OELS.NanameWalls" />
+              <Parameter name="DevTools.RimWorldExePath" value="$RimWorldDirectory/RimWorld" />
+              <Parameter name="DevTools.WindowMode" value="Headless" />
+            </TestRunParameters>
+          </RunSettings>
+          EOF
+
+      - name: Run remote tests
+        id: tests
+        run: |
+          dotnet test Test/Assemblies/Test_NanameWalls.dll \
+            --TestAdapterPath:"$GITHUB_WORKSPACE/Test/Assemblies" \
+            --Settings:"$RUNNER_TEMP/remote.runsettings" \
+            --logger:"trx;LogFileName=results.trx" \
+            --results-directory "$RUNNER_TEMP/test-results" \
+            --diag "$RUNNER_TEMP/vstest-diag.log"
+          python3 -c 'import sys, xml.etree.ElementTree as ET; root = ET.parse(sys.argv[1]).getroot(); counters = root.find(".//{*}Counters"); assert counters is not None and int(counters.get("executed", "0")) > 0, "No tests executed"' "$RUNNER_TEMP/test-results/results.trx"
+
+      - name: Upload test results
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: TestResults
+          path: |
+            ${{ runner.temp }}/test-results
+            ${{ runner.temp }}/vstest-diag.log
