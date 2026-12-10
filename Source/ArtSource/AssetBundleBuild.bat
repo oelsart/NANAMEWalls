@@ -1,2 +1,0 @@
-assetbundlebuilder nanamewalls
-pause
