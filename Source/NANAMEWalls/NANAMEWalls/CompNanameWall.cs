@@ -47,8 +47,10 @@ public class CompNanameWall : ThingComp
             else northWestMode = mode;
             var map = parent.Map;
             parent.DirtyMapMesh(map);
+            map.mapDrawer.MapMeshDirty(parent.Position, MapMeshFlagDefOf.Buildings);
             var adjacent = parent.Position + offset;
-            if (adjacent.InBounds(map)) map.mapDrawer.MapMeshDirty(adjacent, MapMeshFlagDefOf.Things);
+            if (adjacent.InBounds(map))
+              map.mapDrawer.MapMeshDirty(adjacent, MapMeshFlagDefOf.Buildings);
           }
         };
       }
@@ -75,7 +77,10 @@ public class CompNanameWall : ThingComp
     {
       defaultLabel = "NAW.UpdateGraphic".Translate(),
       Order = 10001f,
-      action = () => { parent.DirtyMapMesh(parent.Map); }
+      action = () =>
+      {
+        parent.Map.mapDrawer.MapMeshDirty(parent.Position, MapMeshFlagDefOf.Buildings);
+      }
     };
   }
 

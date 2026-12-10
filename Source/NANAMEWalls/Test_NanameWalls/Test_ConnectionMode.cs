@@ -24,6 +24,178 @@ public class Test_ConnectionMode : IWorldGeneration
 
   WorldGenerationSettings IWorldGeneration.WorldGenerationSettings => new();
 
+  [TestCase(2, 0, true)]
+  [TestCase(1, 1, true)]
+  [TestCase(2, 1, false)]
+  private void LinkChangesCheckOnlyTheDiamond(int dx, int dz, bool expected)
+  {
+    var map = Find.CurrentMap;
+    var pos = map.Center;
+    pos.x = pos.x / 17 * 17 + 16;
+    var target = pos + new IntVec3(dx, 0, dz);
+    var section = map.mapDrawer.SectionAt(target);
+    var previousFlags = section.dirtyFlags;
+    var def = NanameWalls.Mod.nanameWalls[ThingDefOf.Wall];
+    var owner = GenSpawn.Spawn(ThingMaker.MakeThing(def, ThingDefOf.Steel), target, map);
+    var linker = GenSpawn.Spawn(ThingMaker.MakeThing(def, ThingDefOf.Steel), pos, map);
+    try
+    {
+      section.dirtyFlags = 0;
+      map.linkGrid.Notify_LinkerCreatedOrDestroyed(linker);
+      Assert.AreEqual(expected, (section.dirtyFlags & (ulong)MapMeshFlagDefOf.Buildings) != 0);
+    }
+    finally
+    {
+      if (!linker.Destroyed) linker.Destroy();
+      if (!owner.Destroyed) owner.Destroy();
+      section.dirtyFlags |= previousFlags;
+    }
+  }
+
+  [Test]
+  private void NonBuildingLinkerDirtiesAdjacentSection()
+  {
+    var map = Find.CurrentMap;
+    var pos = map.Center;
+    pos.x = pos.x / 17 * 17 + 16;
+    var section = map.mapDrawer.SectionAt(pos + IntVec3.East);
+    var previousFlags = section.dirtyFlags;
+    var linker = ThingMaker.MakeThing(ThingDefOf.Wall.blueprintDef);
+    linker.Position = pos;
+    try
+    {
+      section.dirtyFlags = 0;
+      map.linkGrid.Notify_LinkerCreatedOrDestroyed(linker);
+      Assert.IsTrue((section.dirtyFlags & (ulong)MapMeshFlagDefOf.Buildings) != 0);
+    }
+    finally
+    {
+      if (!linker.Destroyed) linker.Destroy();
+      section.dirtyFlags |= previousFlags;
+    }
+  }
+
+  [Test]
+  private void IndoorMaskIsDirtiedAcrossSectionBoundaryTwoCellsAway()
+  {
+    var map = Find.CurrentMap;
+    var pos = map.Center;
+    pos.x = pos.x / 17 * 17 + 1;
+    var neighboringSection = map.mapDrawer.SectionAt(pos + IntVec3.West * 2);
+    var previousFlags = neighboringSection.dirtyFlags;
+    var def = NanameWalls.Mod.nanameWalls[ThingDefOf.Wall];
+    var owner = GenSpawn.Spawn(ThingMaker.MakeThing(def, ThingDefOf.Steel), pos + IntVec3.West * 2, map);
+    Thing other = null;
+    try
+    {
+      neighboringSection.dirtyFlags = 0;
+      other = GenSpawn.Spawn(ThingMaker.MakeThing(def, ThingDefOf.Steel), pos, map);
+      Assert.IsTrue((neighboringSection.dirtyFlags & (ulong)MapMeshFlagDefOf.Buildings) != 0);
+    }
+    finally
+    {
+      if (other is { Destroyed: false }) other.Destroy();
+      if (!owner.Destroyed) owner.Destroy();
+      neighboringSection.dirtyFlags |= previousFlags;
+    }
+  }
+
+  [TestCase(true)]
+  [TestCase(false)]
+  private void IndoorMaskFollowsDiagonalGeometryAndBothWalls(bool east)
+  {
+    var map = Find.CurrentMap;
+    var pos = map.Center;
+    var target = pos + (east ? IntVec3.NorthEast : IntVec3.NorthWest);
+    var def = NanameWalls.Mod.nanameWalls[ThingDefOf.Wall];
+    var oldHoldsRoof = def.holdsRoof;
+    var oldRoof = map.roofGrid.RoofAt(pos);
+    var oldTargetRoof = map.roofGrid.RoofAt(target);
+    var oldFog = pos.Fogged(map);
+    var oldTargetFog = target.Fogged(map);
+    var walls = new List<Thing>();
+    var layer = new SectionLayer_DiagonalIndoorMask(map.mapDrawer.SectionAt(pos));
+    var visualLayer = new SectionLayer_ThingsGeneral(map.mapDrawer.SectionAt(pos));
+    try
+    {
+      Thing Spawn(IntVec3 cell)
+      {
+        var thing = ThingMaker.MakeThing(def, ThingDefOf.Steel);
+        thing.SetFaction(Faction.OfPlayer);
+        walls.Add(GenSpawn.Spawn(thing, cell, map));
+        return thing;
+      }
+
+      var owner = Spawn(pos);
+      Spawn(target);
+      map.fogGrid.Unfog(pos);
+      map.fogGrid.Unfog(target);
+      map.roofGrid.SetRoof(pos, RoofDefOf.RoofConstructed);
+      map.roofGrid.SetRoof(target, RoofDefOf.RoofConstructed);
+      var command = owner.TryGetComp<CompNanameWall>().CompGetGizmosExtra()
+        .OfType<Command_Cycle>().Single(gizmo => Mathf.Approximately(gizmo.Order, east ? 52f : 51f));
+      command.setMode(ConnectionMode.NoDent);
+
+      layer.Regenerate();
+      Assert.IsTrue(layer.GetSubMesh(MatBases.IndoorMask).verts.Count > 0);
+
+      var settings = NanameWalls.Mod.Settings.meshSettings[ThingDefOf.Wall.defName];
+      var direction = Enum.Parse(DiagonalFlag.FieldType, east ? "SouthEast" : "SouthWest");
+      var graphic = (Graphic_LinkedDiagonal)owner.Graphic;
+      var comparisonLayer = new SectionLayer_DiagonalIndoorMask(map.mapDrawer.SectionAt(pos));
+      try
+      {
+        var center = owner.TrueCenter() + new Vector3(0f, 0.015f, 0f);
+        PrintDiagonal.Invoke(graphic, [visualLayer, owner, settings, center, 0f, direction, false, null]);
+        PrintDiagonal.Invoke(graphic, [comparisonLayer, owner, settings, center, 0f, direction, false, comparisonLayer]);
+        var visual = visualLayer.subMeshes.SelectMany(mesh => mesh.verts)
+          .Select(v => (v.x, v.z)).OrderBy(v => v.x).ThenBy(v => v.z).ToArray();
+        var mask = comparisonLayer.GetSubMesh(MatBases.IndoorMask).verts
+          .Select(v => (v.x, v.z)).OrderBy(v => v.x).ThenBy(v => v.z).ToArray();
+        Assert.IsTrue(visual.Length > 0);
+        Assert.IsTrue(visual.SequenceEqual(mask));
+        Assert.IsTrue(comparisonLayer.GetSubMesh(MatBases.IndoorMask).verts
+          .All(v => Mathf.Approximately(v.y, AltitudeLayer.MetaOverlays.AltitudeFor())));
+      }
+      finally
+      {
+        comparisonLayer.Dispose();
+      }
+
+      map.roofGrid.SetRoof(target, null);
+      layer.Regenerate();
+      Assert.AreEqual(0, layer.GetSubMesh(MatBases.IndoorMask).verts.Count);
+      map.fogGrid.Refog(CellRect.SingleCell(target));
+      layer.Regenerate();
+      Assert.IsTrue(layer.GetSubMesh(MatBases.IndoorMask).verts.Count > 0);
+      map.fogGrid.Unfog(target);
+      map.roofGrid.SetRoof(target, RoofDefOf.RoofConstructed);
+      map.roofGrid.SetRoof(pos, null);
+      layer.Regenerate();
+      Assert.AreEqual(0, layer.GetSubMesh(MatBases.IndoorMask).verts.Count);
+      map.roofGrid.SetRoof(pos, RoofDefOf.RoofConstructed);
+      def.holdsRoof = false;
+      layer.Regenerate();
+      Assert.AreEqual(0, layer.GetSubMesh(MatBases.IndoorMask).verts.Count);
+      def.holdsRoof = oldHoldsRoof;
+      command.setMode(ConnectionMode.None);
+      layer.Regenerate();
+      Assert.AreEqual(0, layer.GetSubMesh(MatBases.IndoorMask).verts.Count);
+    }
+    finally
+    {
+      def.holdsRoof = oldHoldsRoof;
+      map.roofGrid.SetRoof(pos, oldRoof);
+      map.roofGrid.SetRoof(target, oldTargetRoof);
+      if (oldFog) map.fogGrid.Refog(CellRect.SingleCell(pos));
+      if (oldTargetFog) map.fogGrid.Refog(CellRect.SingleCell(target));
+      layer.Dispose();
+      visualLayer.Dispose();
+      foreach (var wall in walls)
+        if (!wall.Destroyed) wall.Destroy();
+    }
+  }
+
   [TestCase(true, ConnectionMode.Automatic, false, false)]
   [TestCase(false, ConnectionMode.Automatic, false, false)]
   [TestCase(true, ConnectionMode.NoDent, true, true)]

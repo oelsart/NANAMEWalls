@@ -45,6 +45,9 @@ public class NanameWalls : Mod
       AccessTools.Method(typeof(GraphicUtility), nameof(GraphicUtility.WrapLinked)),
       prefix: new HarmonyMethod(typeof(Patch_GraphicUtility_WrapLinked),
         nameof(Patch_GraphicUtility_WrapLinked.Prefix)));
+    Harmony.Patch(
+      AccessTools.Method(typeof(LinkGrid), nameof(LinkGrid.Notify_LinkerCreatedOrDestroyed)),
+      postfix: new HarmonyMethod(typeof(Patch_LinkGrid_Notify_LinkerCreatedOrDestroyed), nameof(Patch_LinkGrid_Notify_LinkerCreatedOrDestroyed.Postfix)));
   }
 
   public override string SettingsCategory()

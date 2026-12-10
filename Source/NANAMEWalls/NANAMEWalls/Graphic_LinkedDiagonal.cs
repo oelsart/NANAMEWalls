@@ -303,6 +303,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
 
   public override void Print(SectionLayer layer, Thing thing, float extraRotation)
   {
+    var maskLayer = layer as SectionLayer_DiagonalIndoorMask;
     var entityDef = thing.def.IsBlueprint ? thing.def.entityDefToBuild as ThingDef ?? thing.def : thing.def;
     var originalDef = NanameWalls.Mod.originalDefs.GetValueOrDefault(entityDef, entityDef);
     var defName = originalDef.defName;
@@ -378,7 +379,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     var anyLinked = north || south || east || west;
     var halfLinked = !north && !south && east ^ west;
     var cornerFiller = originalDef.graphicData?.linkType == LinkDrawerType.CornerFiller;
-    if (!settings.skipOriginalPrint || anyLinked && !halfLinked)
+    if (maskLayer is null && (!settings.skipOriginalPrint || anyLinked && !halfLinked))
     {
       if (OpenTheWindows.Active && thing.def.thingClass.SameOrSubclassOf(OpenTheWindows.Building_Window))
       {
@@ -400,30 +401,34 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     }
 
     // Half-linked printing
-    if (halfLinked)
-      PrintConditional(layer, thing, settings, center, extraRotation, east, Condition.HalfLinked);
-    if (!anyLinked)
-      PrintConditional(layer, thing, settings, center, extraRotation, false, Condition.NoLinked);
+    if (maskLayer is null && halfLinked)
+      PrintConditional(layer, thing, settings, center, extraRotation, east, Condition.HalfLinked, maskLayer);
+    if (maskLayer is null && !anyLinked)
+      PrintConditional(layer, thing, settings, center, extraRotation, false, Condition.NoLinked, maskLayer);
 
     // 北東方面の斜め接続フラグが両方立っておりかつ別の種類の壁が建っている場合
     if ((flag & (Diagonals.NorthWest | Diagonals.SouthEast)) == (Diagonals.NorthWest | Diagonals.SouthEast) &&
         (pos + IntVec3.NorthEast).GetEdificeSafe(thing.Map) is { } edifice &&
+        (maskLayer is null || maskLayer.IsIndoorWall(edifice.Position)) &&
         (edifice.def != thing.def || edifice.Stuff != thing.Stuff))
-      PrintConditional(layer, thing, settings, center, extraRotation, false, Condition.LinkedOther);
+      PrintConditional(layer, thing, settings, center, extraRotation, false, Condition.LinkedOther, maskLayer);
     if ((flag & (Diagonals.NorthEast | Diagonals.SouthWest)) == (Diagonals.NorthEast | Diagonals.SouthWest) &&
         (pos + IntVec3.NorthWest).GetEdificeSafe(thing.Map) is { } edifice2 &&
+        (maskLayer is null || maskLayer.IsIndoorWall(edifice2.Position)) &&
         (edifice2.def != thing.def || edifice2.Stuff != thing.Stuff))
-      PrintConditional(layer, thing, settings, center, extraRotation, true, Condition.LinkedOther);
+      PrintConditional(layer, thing, settings, center, extraRotation, true, Condition.LinkedOther, maskLayer);
     if (southEast && ClearFor(settings, Rot4.South, Rot4.West, thing) &&
         (pos + IntVec3.SouthEast).GetEdificeSafe(thing.Map) is { } edifice3 &&
+        (maskLayer is null || maskLayer.IsIndoorWall(edifice3.Position)) &&
         (edifice3.def != thing.def || edifice3.Stuff != thing.Stuff))
       PrintConditional(layer, thing, settings, center + new Vector3(1f, 0f, -1f), extraRotation, true,
-        Condition.LinkedOther);
+        Condition.LinkedOther, maskLayer);
     if (southWest && ClearFor(settings, Rot4.South, Rot4.East, thing) &&
         (pos + IntVec3.SouthWest).GetEdificeSafe(thing.Map) is { } edifice4 &&
+        (maskLayer is null || maskLayer.IsIndoorWall(edifice4.Position)) &&
         (edifice4.def != thing.def || edifice4.Stuff != thing.Stuff))
       PrintConditional(layer, thing, settings, center + new Vector3(-1f, 0f, -1f), extraRotation, false,
-        Condition.LinkedOther);
+        Condition.LinkedOther, maskLayer);
 
     // Diagonal printing
     for (var i = 0; i < 4; i++)
@@ -431,7 +436,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       var direction = (Diagonals)(1 << i);
       if ((flag & direction) > Diagonals.None)
       {
-        PrintDiagonal(layer, thing, settings, center, extraRotation, direction);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, direction, false, maskLayer);
       }
     }
 
@@ -439,24 +444,26 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
         IsAutomaticConnection(IntVec3.NorthWest, northWest))
     {
       if (flag != Diagonals.None && (flag & flag - 1) == 0)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, flag, true);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, flag, true, maskLayer);
       if ((flag & (Diagonals.SouthEast | Diagonals.SouthWest)) == (Diagonals.SouthEast | Diagonals.SouthWest) && !north)
       {
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true);
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true, maskLayer);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true, maskLayer);
       }
     }
     else
     {
       if ((flag & (Diagonals.SouthEast | Diagonals.NorthWest)) == Diagonals.SouthEast && !north)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true, maskLayer);
       if ((flag & (Diagonals.SouthEast | Diagonals.NorthWest)) == Diagonals.NorthWest && !east)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthWest, true);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthWest, true, maskLayer);
       if ((flag & (Diagonals.SouthWest | Diagonals.NorthEast)) == Diagonals.SouthWest && !north)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true, maskLayer);
       if ((flag & (Diagonals.SouthWest | Diagonals.NorthEast)) == Diagonals.NorthEast && !west)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthEast, true);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthEast, true, maskLayer);
     }
+
+    if (maskLayer is not null) return;
 
     // Substructure props
     var terrGrid = thing.Map.terrainGrid;
@@ -525,7 +532,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
   }
 
   private void PrintConditional(SectionLayer layer, Thing thing, MeshSettings settings, Vector3 center,
-    float extraRotation, bool flipped, Condition condition)
+    float extraRotation, bool flipped, Condition condition, SectionLayer_DiagonalIndoorMask maskLayer)
   {
     var index = flipped ? TrisIndexFlipped : TrisIndex;
 
@@ -534,7 +541,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       if (!vertsItem.visible || vertsItem.condition != condition ||
           !settings.settingItems.TryGetValue(vertsItem.link, out var linkUVs)) continue;
 
-      var mat = GetMaterial(thing, linkUVs.source);
+      var mat = maskLayer is not null ? MatBases.IndoorMask : GetMaterial(thing, linkUVs.source);
       var subMesh = layer.GetSubMesh(mat);
       var count = subMesh.verts.Count;
       var count2 = count;
@@ -550,8 +557,11 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
         subMesh.verts.Add(verts[1] + (verts[2] - verts[1]) * num);
         subMesh.verts.Add(verts[1] + (verts[2] - verts[1]) * num2);
         subMesh.verts.Add(verts[0] + (verts[3] - verts[0]) * num2);
-        subMesh.uvs.AddRange(uvs);
-        subMesh.colors.AddRange(DefaultColors);
+        if (maskLayer is null)
+        {
+          subMesh.uvs.AddRange(uvs);
+          subMesh.colors.AddRange(DefaultColors);
+        }
 
         for (var j = 0; j < 6; j++)
         {
@@ -562,12 +572,22 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       }
 
       FinalizeVerts(subMesh, count, center, flipped, extraRotation);
+      maskLayer?.ProjectAndDebug(subMesh, count);
     }
   }
 
   private void PrintDiagonal(SectionLayer layer, Thing thing, MeshSettings settings, Vector3 center,
-    float extraRotation, Diagonals direction, bool finishPrint = false)
+    float extraRotation, Diagonals direction, bool finishPrint, SectionLayer_DiagonalIndoorMask maskLayer)
   {
+    if (maskLayer is not null)
+    {
+      var offset = direction is Diagonals.SouthEast or Diagonals.NorthWest
+        ? IntVec3.NorthEast
+        : IntVec3.NorthWest;
+      if (VehicleMapFramework.Active) offset = offset.RotatedBy(VehicleMapFramework.RotForPrintCounter());
+      if (!maskLayer.IsIndoorWall(thing.Position + offset)) return;
+    }
+
     var north = direction is Diagonals.NorthEast or Diagonals.NorthWest;
     var flipped = direction is Diagonals.NorthEast or Diagonals.SouthWest;
     var index = flipped ? TrisIndexFlipped : TrisIndex;
@@ -579,7 +599,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       if (!vertsItem.visible || vertsItem.condition != vertsDirection ||
           !settings.settingItems.TryGetValue(vertsItem.link, out var linkUVs)) continue;
 
-      var mat = GetMaterial(thing, linkUVs.source);
+      var mat = maskLayer is not null ? MatBases.IndoorMask : GetMaterial(thing, linkUVs.source);
       var subMesh = layer.GetSubMesh(mat);
       var count = subMesh.verts.Count;
       var count2 = count;
@@ -595,8 +615,11 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
         subMesh.verts.Add(verts[1] + (verts[2] - verts[1]) * num);
         subMesh.verts.Add(verts[1] + (verts[2] - verts[1]) * num2);
         subMesh.verts.Add(verts[0] + (verts[3] - verts[0]) * num2);
-        subMesh.uvs.AddRange(uvs);
-        subMesh.colors.AddRange(DefaultColors);
+        if (maskLayer is null)
+        {
+          subMesh.uvs.AddRange(uvs);
+          subMesh.colors.AddRange(DefaultColors);
+        }
         for (var j = 0; j < 6; j++)
         {
           subMesh.tris.Add(count2 + index[j]);
@@ -606,6 +629,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       }
 
       FinalizeVerts(subMesh, count, center, flipped, extraRotation);
+      maskLayer?.ProjectAndDebug(subMesh, count);
     }
   }
 
