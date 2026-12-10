@@ -122,7 +122,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       settings = NanameWalls.Mod.Settings.meshSettings[defName] = MeshSettings.DeepCopyDefaultFor(entityDef);
     }
 
-    if (settings.noChangeLinkState)
+    if (settings.noChangeLinkState || ReGrowth.Active && ReGrowth.printingSnow())
     {
       return base.LinkedDrawMatFrom(parent, cell);
     }
@@ -684,6 +684,10 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       }
 
       vert += center;
+      if (ReGrowth.Active && ReGrowth.printingSnow())
+      {
+	      vert.y += 0.18f;
+      }
       subMesh.verts[i] = vert;
     }
   }

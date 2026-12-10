@@ -1,5 +1,7 @@
-﻿using HarmonyLib;
+﻿using System.Reflection.Emit;
+using HarmonyLib;
 using JetBrains.Annotations;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -43,11 +45,16 @@ public class NanameWalls : Mod
     Harmony = new Harmony("OELS.NanameWalls");
     Harmony.Patch(
       AccessTools.Method(typeof(GraphicUtility), nameof(GraphicUtility.WrapLinked)),
-      prefix: new HarmonyMethod(typeof(Patch_GraphicUtility_WrapLinked),
-        nameof(Patch_GraphicUtility_WrapLinked.Prefix)));
+      prefix: ((Delegate)Patch_GraphicUtility_WrapLinked.Prefix).Method);
     Harmony.Patch(
       AccessTools.Method(typeof(LinkGrid), nameof(LinkGrid.Notify_LinkerCreatedOrDestroyed)),
-      postfix: new HarmonyMethod(typeof(Patch_LinkGrid_Notify_LinkerCreatedOrDestroyed), nameof(Patch_LinkGrid_Notify_LinkerCreatedOrDestroyed.Postfix)));
+      postfix: ((Delegate)Patch_LinkGrid_Notify_LinkerCreatedOrDestroyed.Postfix).Method);
+    if (ModCompat.ReGrowth.Active)
+		{
+			Harmony.Patch(
+				AccessTools.Method("ReGrowthCore.WallSnowManager:GetSnowOverlayGraphic"),
+				transpiler: ((Delegate)Patch_WallSnowManager_GetSnowOverlayGraphic.Transpiler).Method);
+		}
   }
 
   public override string SettingsCategory()
@@ -99,4 +106,49 @@ public static class Patch_GraphicUtility_WrapLinked
     __result = new Graphic_LinkedDiagonal(subGraphic);
     return false;
   }
+}
+
+public static class Patch_LinkGrid_Notify_LinkerCreatedOrDestroyed
+{
+	private static readonly IntVec3[] offsets =
+	[
+		IntVec3.Zero,
+		IntVec3.North * 2, IntVec3.South * 2, IntVec3.East * 2, IntVec3.West * 2,
+		IntVec3.NorthEast, IntVec3.NorthWest, IntVec3.SouthEast, IntVec3.SouthWest
+	];
+
+	public static void Postfix(Thing linker, Map ___map)
+	{
+		foreach (var origin in linker.OccupiedRect())
+		{
+			if (linker is not Building && origin.InBounds(___map))
+				___map.mapDrawer.MapMeshDirty(origin, MapMeshFlagDefOf.Buildings, true, false);
+
+			foreach (var offset in offsets)
+			{
+				var cell = origin + offset;
+				if (cell.InBounds(___map) &&
+				    cell.GetEdifice(___map) is
+					    { def: { holdsRoof: true, graphicData.linkType: Graphic_LinkedDiagonal.LinkDrawerType } })
+					___map.mapDrawer.MapMeshDirty(cell, MapMeshFlagDefOf.Buildings, false, false);
+			}
+		}
+	}
+}
+
+public static class Patch_WallSnowManager_GetSnowOverlayGraphic
+{
+	public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+	{
+		foreach (var instruction in instructions)
+		{
+			if (instruction.LoadsConstant(LinkDrawerType.CornerFiller))
+			{
+				instruction.opcode = OpCodes.Ldc_I4_S;
+				instruction.operand = Graphic_LinkedDiagonal.LinkerNumber;
+			}
+
+			yield return instruction;
+		}
+	}
 }

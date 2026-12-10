@@ -217,5 +217,29 @@ namespace NanameWalls
       public static readonly bool Active = ModsConfig.IsActive("OskarPotocki.VanillaFactionsExpanded.Core");
       public const string PatchCategory = "Patches_VanillaExpandedFramework";
     }
+    
+    public static class ReGrowth
+		{
+			public static readonly bool Active = ModsConfig.IsActive("ReGrowth.BOTR.Core");
+			public static readonly AccessTools.FieldRef<bool> printingSnow;
+			
+			static ReGrowth()
+			{
+				if (!Active) return;
+
+				try
+				{
+					printingSnow = AccessTools.StaticFieldRefAccess<bool>(AccessTools.Field("ReGrowthCore.Thing_Print_Patch:printingSnow"));
+				}
+				finally
+				{
+					if (printingSnow is null)
+					{
+						Log.Error("[NanameWalls] ReGrowth compatibility is broken.");
+						Active = false;
+					}
+				}
+			}
+		}
   }
 }
