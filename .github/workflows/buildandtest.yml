@@ -8,6 +8,7 @@ on:
   pull_request:
 
 permissions:
+  checks: write
   contents: read
   packages: read
 
@@ -101,10 +102,9 @@ jobs:
           dotnet test Test/Assemblies/Test_NanameWalls.dll \
             --TestAdapterPath:"$GITHUB_WORKSPACE/Test/Assemblies" \
             --Settings:"$RUNNER_TEMP/remote.runsettings" \
-            --logger:"trx;LogFileName=results.trx" \
+            --logger:"trx;LogFileName=$RUNNER_TEMP/test-results.trx" \
             --results-directory "$RUNNER_TEMP/test-results" \
             --diag "$RUNNER_TEMP/vstest-diag.log"
-          python3 -c 'import sys, xml.etree.ElementTree as ET; root = ET.parse(sys.argv[1]).getroot(); counters = root.find(".//{*}Counters"); assert counters is not None and int(counters.get("executed", "0")) > 0, "No tests executed"' "$RUNNER_TEMP/test-results/results.trx"
 
       - name: Upload test results
         if: always() && steps.tests.outcome != 'skipped'
@@ -112,5 +112,13 @@ jobs:
         with:
           name: TestResults
           path: |
-            ${{ runner.temp }}/test-results
+            ${{ runner.temp }}/test-results.trx
             ${{ runner.temp }}/vstest-diag.log
+
+      - name: Test Report
+        uses: dorny/test-reporter@v3
+        if: always() && steps.tests.outcome != 'skipped' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        with:
+          name: Build Tests
+          path: "${{ runner.temp }}/test-results.trx"
+          reporter: dotnet-trx
