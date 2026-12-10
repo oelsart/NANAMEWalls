@@ -21,9 +21,11 @@ public class MeshSettings : IExposable
   public SortedDictionary<string, SettingItem> settingItems = [];
 
   private static readonly List<string> OptionNames =
-    typeof(MeshSettings).GetFields()
-      .Where(f => f.HasAttribute<OptionAttribute>())
-      .Select(f => f.Name).ToList();
+  [
+	  .. typeof(MeshSettings).GetFields()
+		  .Where(f => f.HasAttribute<OptionAttribute>())
+		  .Select(f => f.Name)
+  ];
 
   private static MeshSettings CommonDefaultSettings => defaultSettings.GetValueOrDefault(DefaultName);
 
@@ -47,8 +49,8 @@ public class MeshSettings : IExposable
           foreach (XmlNode child in children)
           {
             MeshSettings settings = null;
-            if (child.Attributes?.GetNamedItem("Redirect") is { } redirect &&
-                defaultSettings.TryGetValue(redirect.Value, out var redirectSettings))
+            if (child.Attributes?.GetNamedItem("Redirect") is { Value: { } value } &&
+                defaultSettings.TryGetValue(value, out var redirectSettings))
             {
               settings = redirectSettings;
             }

@@ -171,44 +171,32 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     var west2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.West * 2, parent, false);
     var north2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.North * 2, parent, false);
     var south2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.South * 2, parent, false);
-    if ((linkDirections & LinkDirections.Right) <= LinkDirections.None && !east2 && southEast ^ northEast)
+    if ((linkDirections & LinkDirections.Right) <= LinkDirections.None &&
+        (southEast && ClearFor(settings, Rot4.East, Rot4.North, parent, !east2 && !northEast) ||
+         northEast && ClearFor(settings, Rot4.East, Rot4.South, parent, !east2 && !southEast)))
     {
-      if (southEast
-            ? ClearFor(settings, Rot4.East, Rot4.North, parent)
-            : ClearFor(settings, Rot4.East, Rot4.South, parent))
-      {
-        linkDirections |= LinkDirections.Right;
-      }
+      linkDirections |= LinkDirections.Right;
     }
 
-    if ((linkDirections & LinkDirections.Left) <= LinkDirections.None && !west2 && southWest ^ northWest)
+    if ((linkDirections & LinkDirections.Left) <= LinkDirections.None &&
+        (southWest && ClearFor(settings, Rot4.West, Rot4.North, parent, !west2 && !northWest) ||
+         northWest && ClearFor(settings, Rot4.West, Rot4.South, parent, !west2 && !southWest)))
     {
-      if (southWest
-            ? ClearFor(settings, Rot4.West, Rot4.North, parent)
-            : ClearFor(settings, Rot4.West, Rot4.South, parent))
-      {
-        linkDirections |= LinkDirections.Left;
-      }
+      linkDirections |= LinkDirections.Left;
     }
 
-    if ((linkDirections & LinkDirections.Down) <= LinkDirections.None && southEast ^ southWest)
+    if ((linkDirections & LinkDirections.Down) <= LinkDirections.None &&
+        (southEast && ClearFor(settings, Rot4.South, Rot4.West, parent, !south2 && !southWest) ||
+         southWest && ClearFor(settings, Rot4.South, Rot4.East, parent, !south2 && !southEast)))
     {
-      if (!south2 && (southEast
-            ? ClearFor(settings, Rot4.South, Rot4.West, parent)
-            : ClearFor(settings, Rot4.South, Rot4.East, parent)))
-      {
-        linkDirections |= LinkDirections.Down;
-      }
+      linkDirections |= LinkDirections.Down;
     }
 
-    if ((linkDirections & LinkDirections.Up) <= LinkDirections.None && northEast ^ northWest)
+    if ((linkDirections & LinkDirections.Up) <= LinkDirections.None &&
+        (northEast && ClearFor(settings, Rot4.North, Rot4.West, parent, !north2 && !northWest) ||
+         northWest && ClearFor(settings, Rot4.North, Rot4.East, parent, !north2 && !northEast)))
     {
-      if (!north2 && (northEast
-            ? ClearFor(settings, Rot4.North, Rot4.West, parent)
-            : ClearFor(settings, Rot4.North, Rot4.East, parent)))
-      {
-        linkDirections |= LinkDirections.Up;
-      }
+      linkDirections |= LinkDirections.Up;
     }
 
     return MaterialAtlasPool.SubMaterialFromAtlas(subGraphic.MatSingleFor(parent), linkDirections);
@@ -235,7 +223,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     return mat;
   }
 
-  private static bool ClearFor(MeshSettings settings, Rot4 rot, Rot4 rot2, Thing thing)
+  private static bool ClearFor(MeshSettings settings, Rot4 rot, Rot4 rot2, Thing thing, bool automaticAllowed = true)
   {
     if (VehicleMapFramework.Active)
     {
@@ -244,12 +232,33 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       rot2.AsInt += rotForPrintCounter.AsInt;
     }
 
-    if (settings.forceDent && thing.Rotation == rot || settings.forceDentOpposite && thing.Rotation == rot.Opposite)
-      return false;
-
     var pos = thing.Position + rot.AsIntVec3;
     var map = thing.Map;
     if (!pos.InBounds(map)) return false;
+
+    var otherPos = pos + rot2.Opposite.FacingCell;
+    var other = otherPos.GetEdificeSafe(map);
+    var mode = ModeBetween(thing, otherPos, other);
+    switch (mode)
+    {
+      case ConnectionMode.None:
+        return false;
+      case ConnectionMode.NoDent:
+        return true;
+      case ConnectionMode.DentNorth:
+        return pos.z != Math.Max(thing.Position.z, otherPos.z);
+      case ConnectionMode.DentSouth:
+        return pos.z == Math.Max(thing.Position.z, otherPos.z);
+      case ConnectionMode.Automatic:
+      case ConnectionMode.DentRoofed:
+      default:
+	      break;
+    }
+
+    if (!automaticAllowed) return false;
+
+    if (settings.forceDent && thing.Rotation == rot || settings.forceDentOpposite && thing.Rotation == rot.Opposite)
+      return false;
 
     // Substructureの境目では壁はへこまない: Propsの表示がうまくできないため
     if (ModsConfig.OdysseyActive)
@@ -263,17 +272,14 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       }
     }
 
-    var forceDentPossibly = (pos + rot2.Opposite.FacingCell).GetEdificeSafe(map);
-    if (forceDentPossibly is not null &&
-        NanameWalls.Mod.originalDefs.TryGetValue(forceDentPossibly.def, out var originalDef) &&
+    if (other is not null &&
+        NanameWalls.Mod.originalDefs.TryGetValue(other.def, out var originalDef) &&
         NanameWalls.Mod.Settings.meshSettings.TryGetValue(originalDef.defName, out var settings2) &&
-        (settings2.forceDent && forceDentPossibly.Rotation == rot2 ||
-         settings2.forceDentOpposite && forceDentPossibly.Rotation == rot2.Opposite))
+        (settings2.forceDent && other.Rotation == rot2 ||
+         settings2.forceDentOpposite && other.Rotation == rot2.Opposite))
       return false;
 
-    if (pos.Roofed(map) &&
-        (thing.TryGetComp<CompNanameWall>() is { DentRoofed: true } ||
-         forceDentPossibly?.TryGetComp<CompNanameWall>() is { DentRoofed: true }))
+    if (mode == ConnectionMode.DentRoofed && pos.Roofed(map))
       return false;
 
     if (pos.GetEdifice(map) is not null) return false;
@@ -286,6 +292,13 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     }
 
     return true;
+  }
+
+  private static ConnectionMode ModeBetween(Thing thing, IntVec3 otherPos, Thing other)
+  {
+    var lower = otherPos.z > thing.Position.z ? thing : other;
+    var upperPos = otherPos.z > thing.Position.z ? otherPos : thing.Position;
+    return lower?.TryGetComp<CompNanameWall>()?.ModeFor(upperPos.x > lower.Position.x) ?? ConnectionMode.Automatic;
   }
 
   public override void Print(SectionLayer layer, Thing thing, float extraRotation)
@@ -313,7 +326,8 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     var flag = Diagonals.None;
     if (northEast)
     {
-      if (!east && !east2 && (settings.allowVShaped || !southEast) && ClearFor(settings, Rot4.East, Rot4.South, thing))
+      if (ClearFor(settings, Rot4.East, Rot4.South, thing,
+            !east && !east2 && (settings.allowVShaped || !southEast)))
       {
         flag |= Diagonals.SouthEast;
         if (north)
@@ -322,7 +336,8 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
         }
       }
 
-      if (!north && !north2 && (settings.allowVShaped || !northWest) && ClearFor(settings, Rot4.North, Rot4.West, thing))
+      if (ClearFor(settings, Rot4.North, Rot4.West, thing,
+            !north && !north2 && (settings.allowVShaped || !northWest)))
       {
         flag |= Diagonals.NorthWest;
         if (east)
@@ -334,7 +349,8 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
 
     if (northWest)
     {
-      if (!west && !west2 && (settings.allowVShaped || !southWest) && ClearFor(settings, Rot4.West, Rot4.South, thing))
+      if (ClearFor(settings, Rot4.West, Rot4.South, thing,
+            !west && !west2 && (settings.allowVShaped || !southWest)))
       {
         flag |= Diagonals.SouthWest;
         if (north)
@@ -343,7 +359,8 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
         }
       }
 
-      if (!north && !north2 && (settings.allowVShaped || !northEast) && ClearFor(settings, Rot4.North, Rot4.East, thing))
+      if (ClearFor(settings, Rot4.North, Rot4.East, thing,
+            !north && !north2 && (settings.allowVShaped || !northEast)))
       {
         flag |= Diagonals.NorthEast;
         if (west)
@@ -418,15 +435,27 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       }
     }
 
-    if (flag != Diagonals.None && (flag & flag - 1) == 0) // 立っているフラグが1つであることを確認している
+    if (IsAutomaticConnection(IntVec3.NorthEast, northEast) &&
+        IsAutomaticConnection(IntVec3.NorthWest, northWest))
     {
-      PrintDiagonal(layer, thing, settings, center, extraRotation, flag, true);
+      if (flag != Diagonals.None && (flag & flag - 1) == 0)
+        PrintDiagonal(layer, thing, settings, center, extraRotation, flag, true);
+      if ((flag & (Diagonals.SouthEast | Diagonals.SouthWest)) == (Diagonals.SouthEast | Diagonals.SouthWest) && !north)
+      {
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true);
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true);
+      }
     }
-
-    if ((flag & (Diagonals.SouthEast | Diagonals.SouthWest)) == (Diagonals.SouthEast | Diagonals.SouthWest) && !north)
+    else
     {
-      PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true);
-      PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true);
+      if ((flag & (Diagonals.SouthEast | Diagonals.NorthWest)) == Diagonals.SouthEast && !north)
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true);
+      if ((flag & (Diagonals.SouthEast | Diagonals.NorthWest)) == Diagonals.NorthWest && !east)
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthWest, true);
+      if ((flag & (Diagonals.SouthWest | Diagonals.NorthEast)) == Diagonals.SouthWest && !north)
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true);
+      if ((flag & (Diagonals.SouthWest | Diagonals.NorthEast)) == Diagonals.NorthEast && !west)
+        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthEast, true);
     }
 
     // Substructure props
@@ -483,6 +512,15 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
         Vector2.one * 0.75f, mat, extraRotation, false, CornerFillerUVs);
       Printer_Plane.PrintPlane(layer, center + new Vector3(-0.75f, 0f, 0.75f).RotatedBy(extraRotation),
         Vector2.one * 0.5f, mat, extraRotation, false, CornerFillerUVs);
+    }
+    return;
+
+    bool IsAutomaticConnection(IntVec3 offset, bool linked)
+    {
+	    if (!linked) return true;
+	    if (VehicleMapFramework.Active) offset = offset.RotatedBy(VehicleMapFramework.RotForPrintCounter());
+	    var otherPos = pos + offset;
+	    return ModeBetween(thing, otherPos, otherPos.GetEdificeSafe(thing.Map)) == ConnectionMode.Automatic;
     }
   }
 

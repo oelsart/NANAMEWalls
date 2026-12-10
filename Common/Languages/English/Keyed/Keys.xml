@@ -15,5 +15,16 @@
 	
 	<NAW.ForceDentRoofed>Dent roofed</NAW.ForceDentRoofed>
 	<NAW.ForceDentRoofedDesc>Dent the spot under the roof.</NAW.ForceDentRoofedDesc>
+
+	<NAW.ConnectionModeEast>Northeast connection</NAW.ConnectionModeEast>
+	<NAW.ConnectionModeWest>Northwest connection</NAW.ConnectionModeWest>
+	<NAW.ConnectionModeDesc>Cycle the shape of this diagonal connection.</NAW.ConnectionModeDesc>
+	<NAW.ConnectionModeCurrent>Current mode</NAW.ConnectionModeCurrent>
+	<NAW.ConnectionMode.Automatic>Automatic</NAW.ConnectionMode.Automatic>
+	<NAW.ConnectionMode.DentRoofed>Dent roofed</NAW.ConnectionMode.DentRoofed>
+	<NAW.ConnectionMode.NoDent>No indentation</NAW.ConnectionMode.NoDent>
+	<NAW.ConnectionMode.DentNorth>Indent north side</NAW.ConnectionMode.DentNorth>
+	<NAW.ConnectionMode.DentSouth>Indent south side</NAW.ConnectionMode.DentSouth>
+	<NAW.ConnectionMode.None>None</NAW.ConnectionMode.None>
 	
 </LanguageData>

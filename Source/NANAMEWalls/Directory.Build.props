@@ -23,7 +23,7 @@
 	
 	<implicitUsings>true</implicitUsings>
 
-    <ModDir>$(MSBuildThisFileDirectory)\..\..\</ModDir>
+    <ModDir>$(MSBuildThisFileDirectory)..\..\</ModDir>
     <RefDir>$(ModDir)..\..\</RefDir>
   </PropertyGroup>
 

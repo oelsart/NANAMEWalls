@@ -15,5 +15,16 @@
 
 	<NAW.ForceDentRoofed>屋根でへこむ</NAW.ForceDentRoofed>
 	<NAW.ForceDentRoofedDesc>屋根がかかっている場所をへこませます.</NAW.ForceDentRoofedDesc>
+
+	<NAW.ConnectionModeEast>右上の接続</NAW.ConnectionModeEast>
+	<NAW.ConnectionModeWest>左上の接続</NAW.ConnectionModeWest>
+	<NAW.ConnectionModeDesc>この斜め接続の形状を順に切り替えます.</NAW.ConnectionModeDesc>
+	<NAW.ConnectionModeCurrent>現在の設定</NAW.ConnectionModeCurrent>
+	<NAW.ConnectionMode.Automatic>自動</NAW.ConnectionMode.Automatic>
+	<NAW.ConnectionMode.DentRoofed>屋根でへこむ</NAW.ConnectionMode.DentRoofed>
+	<NAW.ConnectionMode.NoDent>へこまない</NAW.ConnectionMode.NoDent>
+	<NAW.ConnectionMode.DentNorth>北側がへこむ</NAW.ConnectionMode.DentNorth>
+	<NAW.ConnectionMode.DentSouth>南側がへこむ</NAW.ConnectionMode.DentSouth>
+	<NAW.ConnectionMode.None>なし</NAW.ConnectionMode.None>
 	
 </LanguageData>

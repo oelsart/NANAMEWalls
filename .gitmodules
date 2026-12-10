@@ -1,0 +1,3 @@
+﻿[submodule "Source/DevTools"]
+	path = Source/DevTools
+	url = https://github.com/SmashPhil/DevTools.git

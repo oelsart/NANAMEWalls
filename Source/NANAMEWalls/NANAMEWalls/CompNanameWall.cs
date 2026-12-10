@@ -7,34 +7,51 @@ namespace NanameWalls;
 [StaticConstructorOnStartup]
 public class CompNanameWall : ThingComp
 {
-  private static readonly Texture2D iconTex = ContentFinder<Texture2D>.Get("NanameWalls/UI/ForceDent", false);
+  private static readonly Texture2D[] cycleIcons =
+  [
+    ContentFinder<Texture2D>.Get("NanameWalls/UI/Automatic", false) ?? BaseContent.BadTex,
+    ContentFinder<Texture2D>.Get("NanameWalls/UI/ForceDent", false) ?? BaseContent.BadTex,
+    ContentFinder<Texture2D>.Get("NanameWalls/UI/NoDent", false) ?? BaseContent.BadTex,
+    ContentFinder<Texture2D>.Get("NanameWalls/UI/DentNorth", false) ?? BaseContent.BadTex,
+    ContentFinder<Texture2D>.Get("NanameWalls/UI/DentSouth", false) ?? BaseContent.BadTex,
+    ContentFinder<Texture2D>.Get("NanameWalls/UI/None", false) ?? BaseContent.BadTex
+  ];
 
-  private bool dentRoofed;
+  private ConnectionMode northEastMode;
+  private ConnectionMode northWestMode;
 
-  public bool DentRoofed => dentRoofed;
+  public ConnectionMode ModeFor(bool east) => east ? northEastMode : northWestMode;
 
   public override IEnumerable<Gizmo> CompGetGizmosExtra()
   {
-    if (parent.Faction == Faction.OfPlayer)
+    if (parent is { Faction.IsPlayer: true, Spawned: true, Graphic: Graphic_LinkedDiagonal graphic })
     {
-      yield return new Command_Toggle
+      for (var i = 0; i < 2; i++)
       {
-        defaultLabel = "NAW.ForceDentRoofed".Translate(),
-        defaultDesc = "NAW.ForceDentRoofedDesc".Translate(),
-        icon = iconTex,
-        Order = 51f,
-        isActive = () => dentRoofed,
-        toggleAction = () =>
+        var east = i == 0;
+        var offset = east ? IntVec3.NorthEast : IntVec3.NorthWest;
+        var target = parent.Position + offset;
+        if (target.GetEdificeSafe(parent.Map) is null || !graphic.ShouldLinkWith(target, parent, false)) continue;
+        yield return new Command_Cycle
         {
-          dentRoofed = !dentRoofed;
-          var mapDrawer = parent.Map.mapDrawer;
-          for (var i = 0; i < 4; i++)
+          defaultLabel = (east ? "NAW.ConnectionModeEast" : "NAW.ConnectionModeWest").Translate(),
+          defaultDesc = "NAW.ConnectionModeDesc".Translate(),
+          icon = cycleIcons[(int)ModeFor(east)],
+          icons = cycleIcons,
+          iconTexCoords = east ? new Rect(0f, 0f, 1f, 1f) : new Rect(1f, 0f, -1f, 1f),
+          Order = east ? 52f : 51f,
+          currentMode = () => ModeFor(east),
+          setMode = mode =>
           {
-            var c = parent.Position + GenAdj.DiagonalDirections[i];
-            mapDrawer.MapMeshDirty(c, MapMeshFlagDefOf.Things);
+            if (east) northEastMode = mode;
+            else northWestMode = mode;
+            var map = parent.Map;
+            parent.DirtyMapMesh(map);
+            var adjacent = parent.Position + offset;
+            if (adjacent.InBounds(map)) map.mapDrawer.MapMeshDirty(adjacent, MapMeshFlagDefOf.Things);
           }
-        }
-      };
+        };
+      }
     }
 
     if (!DebugSettings.godMode || parent.Graphic is not Graphic_LinkedDiagonal) yield break;
@@ -64,6 +81,7 @@ public class CompNanameWall : ThingComp
 
   public override void PostExposeData()
   {
-    Scribe_Values.Look(ref dentRoofed, nameof(dentRoofed));
+	  Scribe_Values.Look(ref northEastMode, nameof(northEastMode));
+	  Scribe_Values.Look(ref northWestMode, nameof(northWestMode));
   }
 }

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>NanameWalls.Tests</RootNamespace>
+    <AssemblyName>Test_NanameWalls</AssemblyName>
+    <OutDir>$(ModDir)Test\Assemblies</OutDir>
+    <GenerateDependencyFile>true</GenerateDependencyFile>
+    <RunSettingsFilePath>$(ModDir).runsettings</RunSettingsFilePath>
+    <DefineConstants>UNITY_ASSERTIONS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <ProjectReference Include="..\NANAMEWalls\NanameWalls.csproj" Private="true" />
+    <ProjectReference Include="..\..\DevTools\DevTools\DevTools.csproj" Private="true"
+                      AdditionalProperties="UseKrafsPackageRef=false;RefDir=$(RefDir);OutDir=$(OutDir)" />
+    <ProjectReference Include="..\..\DevTools\DevTools.TestAdapter\DevTools.TestAdapter.csproj" Private="true"
+                      AdditionalProperties="OutDir=$(OutDir)" />
+  </ItemGroup>
+</Project>
