@@ -118,10 +118,10 @@
     </SouthVertsBorder_Verts>
 	<TopFillerUVs_UVs>
 		<UVs>
-			<li>(0.3, 0.47, 0)</li>
-			<li>(0.3, 0.89, 0)</li>
-			<li>(0.7, 0.9, 0)</li>
-			<li>(0.7, 0.47, 0)</li>
+			<li>(0.305, 0.475, 0)</li>
+			<li>(0.305, 0.885, 0)</li>
+			<li>(0.695, 0.885, 0)</li>
+			<li>(0.695, 0.475, 0)</li>
 		</UVs>
 	</TopFillerUVs_UVs>
   </NAW_DefaultWall>
