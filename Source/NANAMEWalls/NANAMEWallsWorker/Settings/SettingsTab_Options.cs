@@ -41,6 +41,9 @@ internal class SettingsTab_Options : SettingsTabDrawer
 	private static void ReloadDefaultSettings()
 	{
 		MeshSettings.Init();
+		NanameWalls.Mod.ReloadSettings();
+		if (Current.Game is not null && Find.Selector?.SingleSelectedThing is { } thing)
+			thing.DirtyMapMesh(thing.Map);
 		SoundDefOf.Click.PlayOneShotOnCamera();
 	}
 }

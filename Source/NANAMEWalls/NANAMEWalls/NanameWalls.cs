@@ -56,6 +56,12 @@ public class NanameWalls : Mod
 				transpiler: ((Delegate)Patch_WallSnowManager_GetSnowOverlayGraphic.Transpiler).Method);
 		}
   }
+  
+  public void ReloadSettings()
+  {
+	  AccessTools.Field(typeof(Mod), "modSettings")?.SetValue(this, null);
+    Settings = GetSettings<Settings>();
+  }
 
   public override string SettingsCategory()
   {

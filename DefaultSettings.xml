@@ -118,10 +118,10 @@
     </SouthVertsBorder_Verts>
 	<TopFillerUVs_UVs>
 		<UVs>
-			<li>(0.305, 0.475, 0)</li>
-			<li>(0.305, 0.885, 0)</li>
-			<li>(0.695, 0.885, 0)</li>
-			<li>(0.695, 0.475, 0)</li>
+			<li>(0.5, 0.6, 0)</li>
+			<li>(0.5, 0.6, 0)</li>
+			<li>(0.5, 0.6, 0)</li>
+			<li>(0.5, 0.6, 0)</li>
 		</UVs>
 	</TopFillerUVs_UVs>
   </NAW_DefaultWall>
@@ -4748,4 +4748,49 @@
   <MUS_SpaceBase_WallV>
     <enabled>False</enabled>
   </MUS_SpaceBase_WallV>
+  
+  <!-- Regrowth -->
+  <ReGrowth_Snow>
+	<enabled>true</enabled>
+	<NorthVertsFiller_Verts>
+	  <linkUVs>TopFillerUVs</linkUVs>
+	  <condition>North</condition>
+	  <Verts>
+		<li>(0.748, 0, 1.395)</li>
+		<li>(1.005, 0.01, 1.195)</li>
+		<li>(0.08, 0.01, 0.27)</li>
+		<li>(-0.216, 0, 0.431)</li>
+	  </Verts>
+	</NorthVertsFiller_Verts>
+	<SouthVertsFiller_Verts>
+	  <linkUVs>TopFillerUVs</linkUVs>
+	  <condition>South</condition>
+	  <Verts>
+		<li>(0.25, 0, -0.033)</li>
+		<li>(0.08, 0.01, 0.27)</li>
+		<li>(1.005, 0.01, 1.195)</li>
+		<li>(1.205, 0, 0.922)</li>
+	  </Verts>
+	</SouthVertsFiller_Verts>
+	<TopFillerUVs_UVs>
+		<UVs>
+			<li>(0.3, 0.42, 0)</li>
+			<li>(0.3, 0.8, 0)</li>
+			<li>(0.7, 0.8, 0)</li>
+			<li>(0.7, 0.42, 0)</li>
+		</UVs>
+	</TopFillerUVs_UVs>
+	<NorthUVs IsNull="True" />
+	<NorthVerts IsNull="True" />
+    <NorthUVsFinish IsNull="True" />
+    <NorthVertsBorder IsNull="True" />
+	<NorthVertsFinish IsNull="True" />
+    <BorderFillerUVs IsNull="True" />
+    <NorthVertsFinishBorder IsNull="True" />
+	<SouthUVs IsNull="True" />
+	<SouthVerts IsNull="True" />
+	<SouthUVsFinish IsNull="True" />
+	<SouthVertsFinish IsNull="True" />
+    <SouthVertsBorder IsNull="True" />
+  </ReGrowth_Snow>
 </DefaultSettings>

@@ -222,6 +222,7 @@ namespace NanameWalls
 		{
 			public static readonly bool Active = ModsConfig.IsActive("ReGrowth.BOTR.Core");
 			public static readonly AccessTools.FieldRef<bool> printingSnow;
+			public const string SnowSettings = "ReGrowth_Snow";
 			
 			static ReGrowth()
 			{

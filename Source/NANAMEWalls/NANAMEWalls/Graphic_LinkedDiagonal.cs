@@ -307,7 +307,12 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     var entityDef = thing.def.IsBlueprint ? thing.def.entityDefToBuild as ThingDef ?? thing.def : thing.def;
     var originalDef = NanameWalls.Mod.originalDefs.GetValueOrDefault(entityDef, entityDef);
     var defName = originalDef.defName;
-    if (!NanameWalls.Mod.Settings.meshSettings.TryGetValue(defName, out var settings))
+    MeshSettings settings;
+    if (ReGrowth.Active && ReGrowth.printingSnow())
+    {
+	    settings = MeshSettings.DefaultSettingsFor(ReGrowth.SnowSettings);
+    }
+    else if (!NanameWalls.Mod.Settings.meshSettings.TryGetValue(defName, out settings))
     {
       settings = NanameWalls.Mod.Settings.meshSettings[defName] = MeshSettings.DeepCopyDefaultFor(entityDef);
     }

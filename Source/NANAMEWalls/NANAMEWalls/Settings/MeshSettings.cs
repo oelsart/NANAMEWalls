@@ -1,5 +1,6 @@
 ﻿using System.Xml;
 using HarmonyLib;
+using JetBrains.Annotations;
 using UnityEngine;
 using Verse;
 
@@ -386,8 +387,22 @@ public class MeshSettings : IExposable
       if (repeat != other.repeat) return false;
       var flag = vectors != null;
       var flag2 = other.vectors != null;
-      if (flag ^ flag2 || flag && !vectors.SequenceEqual(other.vectors)) return false;
+      if (flag ^ flag2 || flag && !SequenceApproximatelyEqual(vectors, other.vectors)) return false;
       return link == other.link;
+    }
+    
+    private static bool SequenceApproximatelyEqual(List<Vector3> first, List<Vector3> second)
+    {
+	    if (first.Count != second.Count) return false;
+	    for (var i = 0; i < first.Count; i++)
+	    {
+		    var a = first[i];
+		    var b = second[i];
+		    if (Mathf.Approximately(a.x, b.x) && Mathf.Approximately(a.y, b.y) && Mathf.Approximately(a.z, b.z))
+			    continue;
+		    return false;
+	    }
+	    return true;
     }
 
     public SettingItem DeepCopy()
@@ -402,6 +417,7 @@ public class MeshSettings : IExposable
       Repeat
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public enum UVSource
     {
       None,
@@ -436,5 +452,6 @@ public class MeshSettings : IExposable
     }
   }
 
+  [AttributeUsage(AttributeTargets.Field)]
   private class OptionAttribute : Attribute;
 }
