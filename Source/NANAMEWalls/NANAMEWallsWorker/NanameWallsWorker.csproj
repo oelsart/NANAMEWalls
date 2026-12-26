@@ -15,6 +15,12 @@
     <ProjectReference Include="..\NANAMEWalls\NanameWalls.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Settings\BridgeReferences\*.png">
+      <LogicalName>NANAMEWalls.BridgeReferences.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
   <Target Name="UpdateVersion"
           AfterTargets="PostBuildEvent">
     <GetAssemblyIdentity AssemblyFiles="$(TargetPath)">

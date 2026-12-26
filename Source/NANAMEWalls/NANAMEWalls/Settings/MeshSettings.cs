@@ -115,6 +115,11 @@ public class MeshSettings : IExposable
     return copy;
   }
 
+  public static MeshSettings CreateEmpty(bool enabled)
+  {
+    return new MeshSettings { enabled = enabled };
+  }
+
   private static bool IsWallProbably(ThingDef def) =>
     (def.IsWall || def.defName.Contains("Wall")) &&
     def.passability == Traversability.Impassable;

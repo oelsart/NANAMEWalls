@@ -21,5 +21,24 @@
 	<NAW.Settings.LinkWithDifferentWall>Link with different wall types. (Vanilla-like)</NAW.Settings.LinkWithDifferentWall>
 	<NAW.Settings.RenderSubstructure>Render substructures of the gravship beneath NANAME walls. (Reboot required)</NAW.Settings.RenderSubstructure>
 	<NAW.Settings.ReloadDefaultSettings>Reload Default Settings</NAW.Settings.ReloadDefaultSettings>
+
+	<NAW.AiBridge.Tab>AI Bridge</NAW.AiBridge.Tab>
+	<NAW.AiBridge.StatusComplete>Status: Complete</NAW.AiBridge.StatusComplete>
+	<NAW.AiBridge.SelectWall>Select a wall in the Walls tab before enabling the AI Bridge.</NAW.AiBridge.SelectWall>
+	<NAW.AiBridge.LoggingLabel>Record AI Bridge session log</NAW.AiBridge.LoggingLabel>
+	<NAW.AiBridge.LoggingNote>Logs are stored locally and contain bridge requests, responses, and mesh values, not the AI conversation or image files.</NAW.AiBridge.LoggingNote>
+	<NAW.AiBridge.Instructions>Select a wall in the Walls tab and enable AI Bridge. Copy the AI prompt, paste it into your AI assistant, and ask it to adjust the wall. Keep this settings window open while it works.
+*Do not send images to AI unless you have the rights to do so.*</NAW.AiBridge.Instructions>
+	<NAW.AiBridge.EnableError>AI Bridge could not be enabled. See the log for details.</NAW.AiBridge.EnableError>
+	<NAW.AiBridge.StatusOn>Status: ON</NAW.AiBridge.StatusOn>
+	<NAW.AiBridge.StatusWaiting>Status: waiting for the saved target wall to load.</NAW.AiBridge.StatusWaiting>
+	<NAW.AiBridge.DebugCapture>Debug Capture</NAW.AiBridge.DebugCapture>
+	<NAW.AiBridge.CopyPrompt>Copy AI Prompt</NAW.AiBridge.CopyPrompt>
+	<NAW.AiBridge.PromptCopied>AI Bridge prompt copied.</NAW.AiBridge.PromptCopied>
+	<NAW.AiBridge.LatestPreview>Latest adjustment preview:</NAW.AiBridge.LatestPreview>
+	<NAW.AiBridge.NoPreview>No adjustment preview has been generated yet.</NAW.AiBridge.NoPreview>
+	<NAW.AiBridge.PreviewNoTriangles>The preview contains no mesh triangles; check the setting items and skipOriginalPrint option.</NAW.AiBridge.PreviewNoTriangles>
+	<NAW.AiBridge.PreviewBlank>The preview renderer produced a blank image despite having mesh triangles.</NAW.AiBridge.PreviewBlank>
+	<NAW.AiBridge.PreviewFallbackShader>The preview uses a flat fallback shader, so its texture appearance may differ.</NAW.AiBridge.PreviewFallbackShader>
 	
 </LanguageData>

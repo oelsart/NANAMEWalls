@@ -21,5 +21,24 @@
 	<NAW.Settings.LinkWithDifferentWall>違うタイプの壁ともリンクする.（バニラと同じ挙動）</NAW.Settings.LinkWithDifferentWall>
 	<NAW.Settings.RenderSubstructure>斜め壁の下にグラヴシップの下部構造を描画する. (要再起動)</NAW.Settings.RenderSubstructure>
 	<NAW.Settings.ReloadDefaultSettings>デフォルト設定をリロード</NAW.Settings.ReloadDefaultSettings>
+
+	<NAW.AiBridge.Tab>AIブリッジ</NAW.AiBridge.Tab>
+	<NAW.AiBridge.StatusComplete>状態: 完了</NAW.AiBridge.StatusComplete>
+	<NAW.AiBridge.SelectWall>AIブリッジを有効化する前に、壁設定タブで壁を選択してください。</NAW.AiBridge.SelectWall>
+	<NAW.AiBridge.LoggingLabel>AIブリッジのセッションログを記録</NAW.AiBridge.LoggingLabel>
+	<NAW.AiBridge.LoggingNote>ログはローカルに保存され、ブリッジのリクエスト、レスポンス、メッシュ値を含みます。AIとの会話や画像ファイルは含みません。</NAW.AiBridge.LoggingNote>
+	<NAW.AiBridge.Instructions>壁設定タブで壁を選択してAIブリッジを有効化します。AIプロンプトをコピーしてAIアシスタントに貼り付け、壁の調整を依頼してください。作業中はこの設定ウィンドウを開いたままにしてください。
+*権利を持っている場合を除き、画像をAIに送信しないでください.*</NAW.AiBridge.Instructions>
+	<NAW.AiBridge.EnableError>AIブリッジを有効化できませんでした。詳細はログを確認してください。</NAW.AiBridge.EnableError>
+	<NAW.AiBridge.StatusOn>状態: ON</NAW.AiBridge.StatusOn>
+	<NAW.AiBridge.StatusWaiting>状態: 保存された対象の壁の読み込みを待っています。</NAW.AiBridge.StatusWaiting>
+	<NAW.AiBridge.DebugCapture>デバッグキャプチャ</NAW.AiBridge.DebugCapture>
+	<NAW.AiBridge.CopyPrompt>AIプロンプトをコピー</NAW.AiBridge.CopyPrompt>
+	<NAW.AiBridge.PromptCopied>AIブリッジのプロンプトをコピーしました。</NAW.AiBridge.PromptCopied>
+	<NAW.AiBridge.LatestPreview>最新の調整プレビュー:</NAW.AiBridge.LatestPreview>
+	<NAW.AiBridge.NoPreview>調整プレビューはまだ生成されていません。</NAW.AiBridge.NoPreview>
+	<NAW.AiBridge.PreviewNoTriangles>プレビューにメッシュ三角形がありません。setting items と skipOriginalPrint オプションを確認してください。</NAW.AiBridge.PreviewNoTriangles>
+	<NAW.AiBridge.PreviewBlank>メッシュ三角形はあるものの、プレビューレンダラーが空の画像を生成しました。</NAW.AiBridge.PreviewBlank>
+	<NAW.AiBridge.PreviewFallbackShader>プレビューにはフォールバックシェーダーが使用されているため、テクスチャ表示が異なる場合があります。</NAW.AiBridge.PreviewFallbackShader>
 	
 </LanguageData>
