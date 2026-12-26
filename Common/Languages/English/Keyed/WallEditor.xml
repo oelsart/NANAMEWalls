@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <NAW.VisualEditor.Tab>Wall editor</NAW.VisualEditor.Tab>
+  <NAW.VisualEditor.ChooseWall>Choose wall</NAW.VisualEditor.ChooseWall>
+  <NAW.VisualEditor.ChooseSquare>Choose square</NAW.VisualEditor.ChooseSquare>
+  <NAW.VisualEditor.Copy>Copy square</NAW.VisualEditor.Copy>
+  <NAW.VisualEditor.Overwrite>Paste over square</NAW.VisualEditor.Overwrite>
+  <NAW.VisualEditor.Add>Paste as new square</NAW.VisualEditor.Add>
+  <NAW.VisualEditor.Simulation>A · Wall preview</NAW.VisualEditor.Simulation>
+  <NAW.VisualEditor.Texture>B · Texture and UVs</NAW.VisualEditor.Texture>
+  <NAW.VisualEditor.Point>Point</NAW.VisualEditor.Point>
+  <NAW.VisualEditor.Atlas>Atlas source</NAW.VisualEditor.Atlas>
+  <NAW.VisualEditor.Connections>Neighbor connections</NAW.VisualEditor.Connections>
+  <NAW.VisualEditor.ConnectionHelp>Click active cells to cycle Off, On and Other. The preview switches between 3×3 and 5×5.</NAW.VisualEditor.ConnectionHelp>
+  <NAW.VisualEditor.Visible>Draw this square</NAW.VisualEditor.Visible>
+  <NAW.VisualEditor.Repeat>Repeat</NAW.VisualEditor.Repeat>
+  <NAW.VisualEditor.LinkedUV>Linked UVs</NAW.VisualEditor.LinkedUV>
+  <NAW.VisualEditor.CopyWall>Copy wall settings</NAW.VisualEditor.CopyWall>
+  <NAW.VisualEditor.PasteWall>Paste wall settings</NAW.VisualEditor.PasteWall>
+  <NAW.VisualEditor.ConfirmWall>Replace all settings for this wall?</NAW.VisualEditor.ConfirmWall>
+  <NAW.VisualEditor.Far>Two cells away</NAW.VisualEditor.Far>
+  <NAW.VisualEditor.Rotation>Wall rotation</NAW.VisualEditor.Rotation>
+  <NAW.VisualEditor.OpenWindow>Open movable wall editor</NAW.VisualEditor.OpenWindow>
+  <NAW.VisualEditor.WindowOpen>The wall editor window is open.</NAW.VisualEditor.WindowOpen>
+  <NAW.VisualEditor.Squares>Squares · green = displayed</NAW.VisualEditor.Squares>
+  <NAW.VisualEditor.ZoomAtlas>Zoom to atlas tile</NAW.VisualEditor.ZoomAtlas>
+  <NAW.VisualEditor.Snap>Grid snap</NAW.VisualEditor.Snap>
+  <NAW.VisualEditor.GridStep>Grid spacing</NAW.VisualEditor.GridStep>
+  <NAW.VisualEditor.On>On</NAW.VisualEditor.On>
+  <NAW.VisualEditor.Off>Off</NAW.VisualEditor.Off>
+  <NAW.VisualEditor.Other>Other</NAW.VisualEditor.Other>
+  <NAW.VisualEditor.Rename>Rename square</NAW.VisualEditor.Rename>
+  <NAW.VisualEditor.Delete>Delete square</NAW.VisualEditor.Delete>
+  <NAW.VisualEditor.ConfirmDelete>Delete these items? Shared UVs are kept.</NAW.VisualEditor.ConfirmDelete>
+  <NAW.VisualEditor.RenameBase>Base name for vertices, UVs and repeats</NAW.VisualEditor.RenameBase>
+  <NAW.VisualEditor.RenameHelp>Shared UV references are updated too.</NAW.VisualEditor.RenameHelp>
+  <NAW.VisualEditor.InvalidName>Enter a valid XML name.</NAW.VisualEditor.InvalidName>
+  <NAW.VisualEditor.NameInUse>A related name is already in use.</NAW.VisualEditor.NameInUse>
+  <NAW.VisualEditor.ConnectionModes>Diagonal connection modes</NAW.VisualEditor.ConnectionModes>
+  <NAW.VisualEditor.Roofed>Roofed cells</NAW.VisualEditor.Roofed>
+</LanguageData>

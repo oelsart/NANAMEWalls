@@ -7,7 +7,7 @@ namespace NanameWalls;
 
 internal class SettingsTab_Options : SettingsTabDrawer
 {
-	public override int Index => 1;
+	public override int Index => 2;
 
 	public override string Label => "NAW.Settings.Options".Translate();
 

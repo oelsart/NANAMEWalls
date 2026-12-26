@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <NAW.VisualEditor.Tab>壁ビジュアル編集</NAW.VisualEditor.Tab>
+  <NAW.VisualEditor.ChooseWall>壁を選択</NAW.VisualEditor.ChooseWall>
+  <NAW.VisualEditor.ChooseSquare>四角形を選択</NAW.VisualEditor.ChooseSquare>
+  <NAW.VisualEditor.Copy>四角形をコピー</NAW.VisualEditor.Copy>
+  <NAW.VisualEditor.Overwrite>選択中に上書き</NAW.VisualEditor.Overwrite>
+  <NAW.VisualEditor.Add>新規追加で貼り付け</NAW.VisualEditor.Add>
+  <NAW.VisualEditor.Simulation>A · 壁のプレビュー</NAW.VisualEditor.Simulation>
+  <NAW.VisualEditor.Texture>B · テクスチャとUV</NAW.VisualEditor.Texture>
+  <NAW.VisualEditor.Point>頂点</NAW.VisualEditor.Point>
+  <NAW.VisualEditor.Atlas>アトラスの参照先</NAW.VisualEditor.Atlas>
+  <NAW.VisualEditor.Connections>周囲の接続状態</NAW.VisualEditor.Connections>
+  <NAW.VisualEditor.ConnectionHelp>セルをクリックして Off・On・他の壁を切替。A画面は3×3と5×5を切替可能。</NAW.VisualEditor.ConnectionHelp>
+  <NAW.VisualEditor.Visible>この四角形を描画</NAW.VisualEditor.Visible>
+  <NAW.VisualEditor.Repeat>繰り返し</NAW.VisualEditor.Repeat>
+  <NAW.VisualEditor.LinkedUV>参照するUV</NAW.VisualEditor.LinkedUV>
+  <NAW.VisualEditor.CopyWall>壁の設定をすべてコピー</NAW.VisualEditor.CopyWall>
+  <NAW.VisualEditor.PasteWall>壁の設定を貼り付け</NAW.VisualEditor.PasteWall>
+  <NAW.VisualEditor.ConfirmWall>この壁の設定をすべて置き換えますか？</NAW.VisualEditor.ConfirmWall>
+  <NAW.VisualEditor.Far>2マス先</NAW.VisualEditor.Far>
+  <NAW.VisualEditor.Rotation>壁の向き</NAW.VisualEditor.Rotation>
+  <NAW.VisualEditor.OpenWindow>移動可能な壁エディターを開く</NAW.VisualEditor.OpenWindow>
+  <NAW.VisualEditor.WindowOpen>壁エディターを別ウィンドウで表示中です。</NAW.VisualEditor.WindowOpen>
+  <NAW.VisualEditor.Squares>Square一覧 · 緑は描画対象</NAW.VisualEditor.Squares>
+  <NAW.VisualEditor.ZoomAtlas>アトラス領域を拡大</NAW.VisualEditor.ZoomAtlas>
+  <NAW.VisualEditor.Snap>グリッドスナップ</NAW.VisualEditor.Snap>
+  <NAW.VisualEditor.GridStep>グリッド幅</NAW.VisualEditor.GridStep>
+  <NAW.VisualEditor.On>On</NAW.VisualEditor.On>
+  <NAW.VisualEditor.Off>Off</NAW.VisualEditor.Off>
+  <NAW.VisualEditor.Other>他</NAW.VisualEditor.Other>
+  <NAW.VisualEditor.Rename>四角形をリネーム</NAW.VisualEditor.Rename>
+  <NAW.VisualEditor.Delete>四角形を削除</NAW.VisualEditor.Delete>
+  <NAW.VisualEditor.ConfirmDelete>以下を削除しますか？ 他のSquareが使うUVは残します。</NAW.VisualEditor.ConfirmDelete>
+  <NAW.VisualEditor.RenameBase>頂点・UV・繰り返しの基準名</NAW.VisualEditor.RenameBase>
+  <NAW.VisualEditor.RenameHelp>共有UVを参照する他のSquareも更新します。</NAW.VisualEditor.RenameHelp>
+  <NAW.VisualEditor.InvalidName>有効なXML名を入力してください。</NAW.VisualEditor.InvalidName>
+  <NAW.VisualEditor.NameInUse>関連する名前が既に使用されています。</NAW.VisualEditor.NameInUse>
+  <NAW.VisualEditor.ConnectionModes>斜め接続モード</NAW.VisualEditor.ConnectionModes>
+  <NAW.VisualEditor.Roofed>屋根あり</NAW.VisualEditor.Roofed>
+</LanguageData>
