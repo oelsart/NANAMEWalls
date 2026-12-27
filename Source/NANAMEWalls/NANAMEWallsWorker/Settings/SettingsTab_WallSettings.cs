@@ -24,6 +24,7 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 	private string settingMode = "Values";
 	private MeshSettings clipboard;
 	private static readonly CachedTexture VisibleIcon = new("NanameWalls/UI/Eye");
+	private static readonly CachedTexture OpenEditIcon = new("NanameWalls/UI/OpenEditWindow");
 
 	public override int Index => 0;
 
@@ -77,8 +78,6 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 	public override void Draw(Rect inRect)
 	{
 		base.Draw(inRect);
-		var button = new Rect(inRect.x, inRect.yMax - 35f, Mathf.Min(280f, inRect.width / 2f - 5f), 35f);
-		inRect.height -= 40f;
 		Widgets.DrawMenuSection(inRect);
 		inRect.SplitVertically(200f, out var left, out var right);
 		DoDefNameList(left);
@@ -88,9 +87,6 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 		{
 			DoMeshSettings(right.ContractedBy(7f));
 		}
-
-		if (Widgets.ButtonText(button, "NAW.Editor.OpenWindow".Translate()))
-			Find.WindowStack.Add(new WallEditorWindow());
 	}
 
 	private void DoDefNameList(Rect rect)
@@ -218,6 +214,10 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 				GUI.color = tmpColor;
 			}
 		}
+		
+		var button = new Rect(left.xMax - 30f, left.yMax - 30f, 28f, 28f);
+		if (Widgets.ButtonImage(button, OpenEditIcon.Texture, tooltip:"NAW.Editor.OpenWindow".Translate()))
+			Find.WindowStack.Add(new WallEditorWindow());
 
 		//壁の説明
 		right = right.RightPartPixels(right.width - 10f);
