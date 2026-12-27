@@ -11,7 +11,7 @@
   <NAW.VisualEditor.Point>頂点</NAW.VisualEditor.Point>
   <NAW.VisualEditor.Atlas>アトラスの参照先</NAW.VisualEditor.Atlas>
   <NAW.VisualEditor.Connections>周囲の接続状態</NAW.VisualEditor.Connections>
-  <NAW.VisualEditor.ConnectionHelp>セルをクリックして Off・On・他の壁を切替。A画面は3×3と5×5を切替可能。</NAW.VisualEditor.ConnectionHelp>
+  <NAW.VisualEditor.ConnectionHelp>セルをクリックして接続を切替。2マス先はOn・Offのみ。プレビューの端の黄色い印が2マス先の壁を示します。</NAW.VisualEditor.ConnectionHelp>
   <NAW.VisualEditor.Visible>この四角形を描画</NAW.VisualEditor.Visible>
   <NAW.VisualEditor.Repeat>繰り返し</NAW.VisualEditor.Repeat>
   <NAW.VisualEditor.LinkedUV>参照するUV</NAW.VisualEditor.LinkedUV>
@@ -38,4 +38,5 @@
   <NAW.VisualEditor.NameInUse>関連する名前が既に使用されています。</NAW.VisualEditor.NameInUse>
   <NAW.VisualEditor.ConnectionModes>斜め接続モード</NAW.VisualEditor.ConnectionModes>
   <NAW.VisualEditor.Roofed>屋根あり</NAW.VisualEditor.Roofed>
+  <NAW.Editor.OpenWindow>壁エディターを開く</NAW.Editor.OpenWindow>
 </LanguageData>

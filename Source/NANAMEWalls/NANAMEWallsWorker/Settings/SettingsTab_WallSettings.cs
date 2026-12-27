@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using UnityEngine;
 using Verse;
 using static NanameWalls.MeshSettings;
@@ -77,6 +77,8 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 	public override void Draw(Rect inRect)
 	{
 		base.Draw(inRect);
+		var button = new Rect(inRect.x, inRect.yMax - 35f, Mathf.Min(280f, inRect.width / 2f - 5f), 35f);
+		inRect.height -= 40f;
 		Widgets.DrawMenuSection(inRect);
 		inRect.SplitVertically(200f, out var left, out var right);
 		DoDefNameList(left);
@@ -86,6 +88,9 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 		{
 			DoMeshSettings(right.ContractedBy(7f));
 		}
+
+		if (Widgets.ButtonText(button, "NAW.Editor.OpenWindow".Translate()))
+			Find.WindowStack.Add(new WallEditorWindow());
 	}
 
 	private void DoDefNameList(Rect rect)
