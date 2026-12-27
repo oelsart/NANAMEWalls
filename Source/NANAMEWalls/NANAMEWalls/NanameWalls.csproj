@@ -5,5 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="3.0.*-*" />
+    <InternalsVisibleTo Include="NanameWallsWorker" />
+    <InternalsVisibleTo Include="Test_NanameWalls" />
   </ItemGroup>
 </Project>

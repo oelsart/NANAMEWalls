@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using UnityEngine;
 using Verse;
 using static NanameWalls.MeshSettings;
@@ -24,6 +24,7 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 	private string settingMode = "Values";
 	private MeshSettings clipboard;
 	private static readonly CachedTexture VisibleIcon = new("NanameWalls/UI/Eye");
+	private static readonly CachedTexture OpenEditIcon = new("NanameWalls/UI/OpenEditWindow");
 
 	public override int Index => 0;
 
@@ -213,6 +214,10 @@ internal class SettingsTab_WallSettings : SettingsTabDrawer
 				GUI.color = tmpColor;
 			}
 		}
+		
+		var button = new Rect(left.xMax - 30f, left.yMax - 30f, 28f, 28f);
+		if (Widgets.ButtonImage(button, OpenEditIcon.Texture, tooltip:"NAW.Editor.OpenWindow".Translate()))
+			Find.WindowStack.Add(new WallEditorWindow());
 
 		//壁の説明
 		right = right.RightPartPixels(right.width - 10f);

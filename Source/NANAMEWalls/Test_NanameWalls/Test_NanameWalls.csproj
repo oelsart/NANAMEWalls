@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <ProjectReference Include="..\NANAMEWalls\NanameWalls.csproj" Private="true" />
+    <ProjectReference Include="..\NANAMEWallsWorker\NanameWallsWorker.csproj" Private="true" />
     <ProjectReference Include="..\..\DevTools\DevTools\DevTools.csproj" Private="true"
                       AdditionalProperties="UseKrafsPackageRef=false;RefDir=$(RefDir);OutDir=$(OutDir)" />
     <ProjectReference Include="..\..\DevTools\DevTools.TestAdapter\DevTools.TestAdapter.csproj" Private="true"
