@@ -14,10 +14,10 @@ public class Settings : ModSettings
 
 	public override void ExposeData()
 	{
-		Scribe_StringKeyDictionary.Look(ref meshSettings, "meshSettings", LookMode.Deep);
-		Scribe_Values.Look(ref groupNanameWalls, "groupNanameWalls", Default.groupNanameWalls);
-		Scribe_Values.Look(ref linkWithDifferentWall, "linkWithDifferentWall", Default.linkWithDifferentWall);
-		Scribe_Values.Look(ref renderSubstructure, "renderSubstructure", Default.renderSubstructure);
+		Scribe_StringKeyDictionary.Look(ref meshSettings, nameof(meshSettings), LookMode.Deep);
+		Scribe_Values.Look(ref groupNanameWalls, nameof(groupNanameWalls), Default.groupNanameWalls);
+		Scribe_Values.Look(ref linkWithDifferentWall, nameof(linkWithDifferentWall), Default.linkWithDifferentWall);
+		Scribe_Values.Look(ref renderSubstructure, nameof(renderSubstructure), Default.renderSubstructure);
 	}
 
 	public static class Default

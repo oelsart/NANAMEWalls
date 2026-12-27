@@ -79,7 +79,7 @@ public class CompNanameWall : ThingComp
       Order = 10001f,
       action = () =>
       {
-        parent.Map.mapDrawer.MapMeshDirty(parent.Position, MapMeshFlagDefOf.Buildings);
+        parent.DirtyMapMesh(parent.Map);
       }
     };
   }
