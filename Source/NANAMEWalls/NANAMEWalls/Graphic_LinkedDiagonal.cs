@@ -79,7 +79,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
 
   public override bool ShouldLinkWith(IntVec3 c, Thing parent)
   {
-    return ShouldLinkWith(c, parent);
+    return ShouldLinkWith(c, parent, true);
   }
 
   public bool ShouldLinkWith(IntVec3 c, Thing parent, bool linkWithNormal = true)
@@ -127,79 +127,58 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       return base.LinkedDrawMatFrom(parent, cell);
     }
 
-    var num = 0;
-    var num2 = 1;
-    for (var i = 0; i < 4; i++)
-    {
-      var intVec = cell + GenAdj.CardinalDirections[i];
-      if (ShouldLinkWith(intVec, parent))
-      {
-        num += num2;
-      }
-
-      num2 *= 2;
-    }
-
-    var linkDirections = (LinkDirections)num;
-
-    var pos = parent.Position;
-    var southEast = ShouldLinkWith(pos + IntVec3.SouthEast, parent, false);
-    var southWest = ShouldLinkWith(pos + IntVec3.SouthWest, parent, false);
-    var northEast = ShouldLinkWith(pos + IntVec3.NorthEast, parent, false);
-    var northWest = ShouldLinkWith(pos + IntVec3.NorthWest, parent, false);
-    if ((diagonalFlag & Diagonals.NorthEast) > Diagonals.None && northEast)
-    {
-      linkDirections |= LinkDirections.Up;
-    }
-
-    if ((diagonalFlag & Diagonals.NorthWest) > Diagonals.None && northWest)
-    {
-      linkDirections |= LinkDirections.Up;
-    }
-
-    if ((diagonalFlag & Diagonals.SouthEast) > Diagonals.None && southEast)
-    {
-      linkDirections |= LinkDirections.Right;
-    }
-
-    if ((diagonalFlag & Diagonals.SouthWest) > Diagonals.None && southWest)
-    {
-      linkDirections |= LinkDirections.Left;
-    }
-
-    var east2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.East * 2, parent, false);
-    var west2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.West * 2, parent, false);
-    var north2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.North * 2, parent, false);
-    var south2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.South * 2, parent, false);
-    if ((linkDirections & LinkDirections.Right) <= LinkDirections.None &&
-        (southEast && ClearFor(settings, Rot4.East, Rot4.North, parent, !east2 && !northEast) ||
-         northEast && ClearFor(settings, Rot4.East, Rot4.South, parent, !east2 && !southEast)))
-    {
-      linkDirections |= LinkDirections.Right;
-    }
-
-    if ((linkDirections & LinkDirections.Left) <= LinkDirections.None &&
-        (southWest && ClearFor(settings, Rot4.West, Rot4.North, parent, !west2 && !northWest) ||
-         northWest && ClearFor(settings, Rot4.West, Rot4.South, parent, !west2 && !southWest)))
-    {
-      linkDirections |= LinkDirections.Left;
-    }
-
-    if ((linkDirections & LinkDirections.Down) <= LinkDirections.None &&
-        (southEast && ClearFor(settings, Rot4.South, Rot4.West, parent, !south2 && !southWest) ||
-         southWest && ClearFor(settings, Rot4.South, Rot4.East, parent, !south2 && !southEast)))
-    {
-      linkDirections |= LinkDirections.Down;
-    }
-
-    if ((linkDirections & LinkDirections.Up) <= LinkDirections.None &&
-        (northEast && ClearFor(settings, Rot4.North, Rot4.West, parent, !north2 && !northWest) ||
-         northWest && ClearFor(settings, Rot4.North, Rot4.East, parent, !north2 && !northEast)))
-    {
-      linkDirections |= LinkDirections.Up;
-    }
-
+    var context = new DrawingContext(this, parent, settings, cell);
+    var linkDirections = (LinkDirections)WallDrawing.AtlasMask(ref context, diagonalFlag, false);
     return MaterialAtlasPool.SubMaterialFromAtlas(subGraphic.MatSingleFor(parent), linkDirections);
+  }
+
+  internal struct DrawingContext(Graphic_LinkedDiagonal graphic, Thing thing, MeshSettings settings, IntVec3 cell)
+    : IWallDrawingContext
+  {
+    private static readonly IntVec3[] Offsets =
+    [
+      IntVec3.North, IntVec3.East, IntVec3.South, IntVec3.West,
+      IntVec3.NorthEast, IntVec3.NorthWest, IntVec3.SouthEast, IntVec3.SouthWest
+    ];
+    private int queried;
+    private int linked;
+
+    public bool AllowV => settings.allowVShaped;
+
+    public bool Has(int direction)
+    {
+      var bit = 1 << direction;
+      if ((queried & bit) != 0) return (linked & bit) != 0;
+      var far = direction >= WallDrawing.Far;
+      var offset = far ? Offsets[direction - WallDrawing.Far] * 2 : Offsets[direction];
+      var origin = direction < WallDrawing.NE ? cell : thing.Position;
+      if (direction < WallDrawing.NE
+            ? graphic.ShouldLinkWith(origin + offset, thing)
+            : graphic.ShouldLinkWith(origin + offset, thing, false)) linked |= bit;
+      queried |= bit;
+      return (linked & bit) != 0;
+    }
+
+    public bool Other(int direction)
+    {
+      var other = (thing.Position + Offsets[direction]).GetEdificeSafe(thing.Map);
+      return other is not null && (other.def != thing.def || other.Stuff != thing.Stuff);
+    }
+
+    public bool Clear(int direction, int diagonal, bool automaticAllowed)
+    {
+      var rot = new Rot4(direction);
+      var rot2 = new Rot4(WallDrawing.OtherDirection(direction, diagonal));
+      return ClearFor(settings, rot, rot2, thing, automaticAllowed);
+    }
+
+    public bool Automatic(int diagonal)
+    {
+      var offset = Offsets[diagonal];
+      if (VehicleMapFramework.Active) offset = offset.RotatedBy(VehicleMapFramework.RotForPrintCounter());
+      var otherPos = thing.Position + offset;
+      return ModeBetween(thing, otherPos, otherPos.GetEdificeSafe(thing.Map)) == ConnectionMode.Automatic;
+    }
   }
 
   private Material GetMaterial(Thing thing, UVSource source)
@@ -232,66 +211,52 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       rot2.AsInt += rotForPrintCounter.AsInt;
     }
 
-    var pos = thing.Position + rot.AsIntVec3;
-    var map = thing.Map;
-    if (!pos.InBounds(map)) return false;
+    return WallDrawing.ClearFor(new MapClearContext(settings, rot, rot2, thing), automaticAllowed);
+  }
 
-    var otherPos = pos + rot2.Opposite.FacingCell;
-    var other = otherPos.GetEdificeSafe(map);
-    var mode = ModeBetween(thing, otherPos, other);
-    switch (mode)
+  private readonly struct MapClearContext(MeshSettings settings, Rot4 rot, Rot4 rot2, Thing thing)
+    : IWallClearContext
+  {
+    private IntVec3 Pos => thing.Position + rot.AsIntVec3;
+    private IntVec3 OtherPos => Pos + rot2.Opposite.FacingCell;
+    public bool InBounds => Pos.InBounds(thing.Map);
+    public ConnectionMode Mode => ModeBetween(thing, OtherPos, OtherPos.GetEdificeSafe(thing.Map));
+    public bool North => Pos.z != Math.Max(thing.Position.z, OtherPos.z);
+    public bool ForcedDent => settings.forceDent && thing.Rotation == rot ||
+                              settings.forceDentOpposite && thing.Rotation == rot.Opposite;
+
+    // Substructure edges do not dent because their props cannot be drawn correctly.
+    public bool SubstructureBoundary => ModsConfig.OdysseyActive &&
+      (thing.Map.terrainGrid.FoundationAt(Pos) is { IsSubstructure: true }) !=
+      (thing.Map.terrainGrid.FoundationAt(thing.Position) is { IsSubstructure: true });
+
+    public bool OtherForcedDent
     {
-      case ConnectionMode.None:
-        return false;
-      case ConnectionMode.NoDent:
-        return true;
-      case ConnectionMode.DentNorth:
-        return pos.z != Math.Max(thing.Position.z, otherPos.z);
-      case ConnectionMode.DentSouth:
-        return pos.z == Math.Max(thing.Position.z, otherPos.z);
-      case ConnectionMode.Automatic:
-      case ConnectionMode.DentRoofed:
-      default:
-	      break;
-    }
-
-    if (!automaticAllowed) return false;
-
-    if (settings.forceDent && thing.Rotation == rot || settings.forceDentOpposite && thing.Rotation == rot.Opposite)
-      return false;
-
-    // Substructureの境目では壁はへこまない: Propsの表示がうまくできないため
-    if (ModsConfig.OdysseyActive)
-    {
-      var terrainDef = map.terrainGrid.FoundationAt(pos);
-      var flag = terrainDef is { IsSubstructure: true };
-      terrainDef = map.terrainGrid.FoundationAt(thing.Position);
-      if (flag != terrainDef is { IsSubstructure: true })
+      get
       {
-        return true;
+        var other = OtherPos.GetEdificeSafe(thing.Map);
+        return other is not null &&
+               NanameWalls.Mod.originalDefs.TryGetValue(other.def, out var originalDef) &&
+               NanameWalls.Mod.Settings.meshSettings.TryGetValue(originalDef.defName, out var otherSettings) &&
+               (otherSettings.forceDent && other.Rotation == rot2 ||
+                otherSettings.forceDentOpposite && other.Rotation == rot2.Opposite);
       }
     }
 
-    if (other is not null &&
-        NanameWalls.Mod.originalDefs.TryGetValue(other.def, out var originalDef) &&
-        NanameWalls.Mod.Settings.meshSettings.TryGetValue(originalDef.defName, out var settings2) &&
-        (settings2.forceDent && other.Rotation == rot2 ||
-         settings2.forceDentOpposite && other.Rotation == rot2.Opposite))
-      return false;
-
-    if (mode == ConnectionMode.DentRoofed && pos.Roofed(map))
-      return false;
-
-    if (pos.GetEdifice(map) is not null) return false;
-    var opposite = rot.Opposite;
-    var opposite2 = rot2.Opposite;
-    foreach (var t in pos.GetThingList(map))
+    public bool Roofed => Pos.Roofed(thing.Map);
+    public bool Blocked
     {
-      if (t.def.building is { isAttachment: true } && (t.Rotation == opposite || t.Rotation == opposite2))
+      get
+      {
+        if (Pos.GetEdifice(thing.Map) is not null) return true;
+        var opposite = rot.Opposite;
+        var opposite2 = rot2.Opposite;
+        foreach (var attachment in Pos.GetThingList(thing.Map))
+          if (attachment.def.building is { isAttachment: true } &&
+              (attachment.Rotation == opposite || attachment.Rotation == opposite2)) return true;
         return false;
+      }
     }
-
-    return true;
   }
 
   private static ConnectionMode ModeBetween(Thing thing, IntVec3 otherPos, Thing other)
@@ -318,64 +283,12 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
     }
 
     var pos = thing.Position;
-    var north = ShouldLinkWith(pos + IntVec3.North, thing);
-    var north2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.North * 2, thing, false);
-    var east = ShouldLinkWith(pos + IntVec3.East, thing);
-    var east2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.East * 2, thing, false);
-    var west = ShouldLinkWith(pos + IntVec3.West, thing);
-    var west2 = !settings.allowVShaped && ShouldLinkWith(pos + IntVec3.West * 2, thing, false);
-    var south = ShouldLinkWith(pos + IntVec3.South, thing);
-    var northEast = ShouldLinkWith(pos + IntVec3.NorthEast, thing, false);
-    var northWest = ShouldLinkWith(pos + IntVec3.NorthWest, thing, false);
-    var southEast = ShouldLinkWith(pos + IntVec3.SouthEast, thing, false);
-    var southWest = ShouldLinkWith(pos + IntVec3.SouthWest, thing, false);
-    var flag = Diagonals.None;
-    if (northEast)
-    {
-      if (ClearFor(settings, Rot4.East, Rot4.South, thing,
-            !east && !east2 && (settings.allowVShaped || !southEast)))
-      {
-        flag |= Diagonals.SouthEast;
-        if (north)
-        {
-          flag |= Diagonals.NoFinalize;
-        }
-      }
-
-      if (ClearFor(settings, Rot4.North, Rot4.West, thing,
-            !north && !north2 && (settings.allowVShaped || !northWest)))
-      {
-        flag |= Diagonals.NorthWest;
-        if (east)
-        {
-          flag |= Diagonals.NoFinalize;
-        }
-      }
-    }
-
-    if (northWest)
-    {
-      if (ClearFor(settings, Rot4.West, Rot4.South, thing,
-            !west && !west2 && (settings.allowVShaped || !southWest)))
-      {
-        flag |= Diagonals.SouthWest;
-        if (north)
-        {
-          flag |= Diagonals.NoFinalize;
-        }
-      }
-
-      if (ClearFor(settings, Rot4.North, Rot4.East, thing,
-            !north && !north2 && (settings.allowVShaped || !northEast)))
-      {
-        flag |= Diagonals.NorthEast;
-        if (west)
-        {
-          flag |= Diagonals.NoFinalize;
-        }
-      }
-    }
-
+    var context = new DrawingContext(this, thing, settings, pos);
+    var north = context.Has(WallDrawing.N);
+    var east = context.Has(WallDrawing.E);
+    var west = context.Has(WallDrawing.W);
+    var south = context.Has(WallDrawing.S);
+    var flag = WallDrawing.Flags(ref context);
     diagonalFlag = flag;
 
     var center = thing.TrueCenter().WithYOffset(AltitudeOffset);
@@ -398,75 +311,38 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       {
         var material = LinkedDrawMatFrom(thing, thing.Position);
         Printer_Plane.PrintPlane(layer, thing.TrueCenter(), new Vector2(1f, 1f), material, extraRotation);
-        if (ShadowGraphic != null && thing != null)
-        {
-          ShadowGraphic.Print(layer, thing, 0f);
-        }
+        ShadowGraphic?.Print(layer, thing, 0f);
       }
     }
 
-    // Half-linked printing
-    if (maskLayer is null && halfLinked)
-      PrintConditional(layer, thing, settings, center, extraRotation, east, Condition.HalfLinked, maskLayer);
-    if (maskLayer is null && !anyLinked)
-      PrintConditional(layer, thing, settings, center, extraRotation, false, Condition.NoLinked, maskLayer);
-
-    // 北東方面の斜め接続フラグが両方立っておりかつ別の種類の壁が建っている場合
-    if ((flag & (Diagonals.NorthWest | Diagonals.SouthEast)) == (Diagonals.NorthWest | Diagonals.SouthEast) &&
-        (pos + IntVec3.NorthEast).GetEdificeSafe(thing.Map) is { } edifice &&
-        (maskLayer is null || maskLayer.IsIndoorWall(edifice.Position)) &&
-        (edifice.def != thing.def || edifice.Stuff != thing.Stuff))
+    var plan = WallDrawing.GetPlan(ref context, flag);
+    if (maskLayer is null && plan.HalfLinked)
+      PrintConditional(layer, thing, settings, center, extraRotation, plan.East, Condition.HalfLinked, null);
+    if (maskLayer is null && !plan.AnyLinked)
+      PrintConditional(layer, thing, settings, center, extraRotation, false, Condition.NoLinked, null);
+    if ((plan.Others & Diagonals.NorthEast) != 0 &&
+        (maskLayer is null || maskLayer.IsIndoorWall(pos + IntVec3.NorthEast)))
       PrintConditional(layer, thing, settings, center, extraRotation, false, Condition.LinkedOther, maskLayer);
-    if ((flag & (Diagonals.NorthEast | Diagonals.SouthWest)) == (Diagonals.NorthEast | Diagonals.SouthWest) &&
-        (pos + IntVec3.NorthWest).GetEdificeSafe(thing.Map) is { } edifice2 &&
-        (maskLayer is null || maskLayer.IsIndoorWall(edifice2.Position)) &&
-        (edifice2.def != thing.def || edifice2.Stuff != thing.Stuff))
+    if ((plan.Others & Diagonals.NorthWest) != 0 &&
+        (maskLayer is null || maskLayer.IsIndoorWall(pos + IntVec3.NorthWest)))
       PrintConditional(layer, thing, settings, center, extraRotation, true, Condition.LinkedOther, maskLayer);
-    if (southEast && ClearFor(settings, Rot4.South, Rot4.West, thing) &&
-        (pos + IntVec3.SouthEast).GetEdificeSafe(thing.Map) is { } edifice3 &&
-        (maskLayer is null || maskLayer.IsIndoorWall(edifice3.Position)) &&
-        (edifice3.def != thing.def || edifice3.Stuff != thing.Stuff))
+    if ((plan.Others & Diagonals.SouthEast) != 0 &&
+        (maskLayer is null || maskLayer.IsIndoorWall(pos + IntVec3.SouthEast)))
       PrintConditional(layer, thing, settings, center + new Vector3(1f, 0f, -1f), extraRotation, true,
         Condition.LinkedOther, maskLayer);
-    if (southWest && ClearFor(settings, Rot4.South, Rot4.East, thing) &&
-        (pos + IntVec3.SouthWest).GetEdificeSafe(thing.Map) is { } edifice4 &&
-        (maskLayer is null || maskLayer.IsIndoorWall(edifice4.Position)) &&
-        (edifice4.def != thing.def || edifice4.Stuff != thing.Stuff))
+    if ((plan.Others & Diagonals.SouthWest) != 0 &&
+        (maskLayer is null || maskLayer.IsIndoorWall(pos + IntVec3.SouthWest)))
       PrintConditional(layer, thing, settings, center + new Vector3(-1f, 0f, -1f), extraRotation, false,
         Condition.LinkedOther, maskLayer);
-
-    // Diagonal printing
     for (var i = 0; i < 4; i++)
     {
       var direction = (Diagonals)(1 << i);
-      if ((flag & direction) > Diagonals.None)
-      {
+      if ((flag & direction) != 0)
         PrintDiagonal(layer, thing, settings, center, extraRotation, direction, false, maskLayer);
-      }
     }
-
-    if (IsAutomaticConnection(IntVec3.NorthEast, northEast) &&
-        IsAutomaticConnection(IntVec3.NorthWest, northWest))
-    {
-      if (flag != Diagonals.None && (flag & flag - 1) == 0)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, flag, true, maskLayer);
-      if ((flag & (Diagonals.SouthEast | Diagonals.SouthWest)) == (Diagonals.SouthEast | Diagonals.SouthWest) && !north)
-      {
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true, maskLayer);
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true, maskLayer);
-      }
-    }
-    else
-    {
-      if ((flag & (Diagonals.SouthEast | Diagonals.NorthWest)) == Diagonals.SouthEast && !north)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthEast, true, maskLayer);
-      if ((flag & (Diagonals.SouthEast | Diagonals.NorthWest)) == Diagonals.NorthWest && !east)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthWest, true, maskLayer);
-      if ((flag & (Diagonals.SouthWest | Diagonals.NorthEast)) == Diagonals.SouthWest && !north)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.SouthWest, true, maskLayer);
-      if ((flag & (Diagonals.SouthWest | Diagonals.NorthEast)) == Diagonals.NorthEast && !west)
-        PrintDiagonal(layer, thing, settings, center, extraRotation, Diagonals.NorthEast, true, maskLayer);
-    }
+    foreach (var direction in WallDrawing.FinalizeOrder)
+      if ((plan.Finish & direction) != Diagonals.None)
+        PrintDiagonal(layer, thing, settings, center, extraRotation, direction, true, maskLayer);
 
     if (maskLayer is not null) return;
 
@@ -524,15 +400,6 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
         Vector2.one * 0.75f, mat, extraRotation, false, CornerFillerUVs);
       Printer_Plane.PrintPlane(layer, center + new Vector3(-0.75f, 0f, 0.75f).RotatedBy(extraRotation),
         Vector2.one * 0.5f, mat, extraRotation, false, CornerFillerUVs);
-    }
-    return;
-
-    bool IsAutomaticConnection(IntVec3 offset, bool linked)
-    {
-	    if (!linked) return true;
-	    if (VehicleMapFramework.Active) offset = offset.RotatedBy(VehicleMapFramework.RotForPrintCounter());
-	    var otherPos = pos + offset;
-	    return ModeBetween(thing, otherPos, otherPos.GetEdificeSafe(thing.Map)) == ConnectionMode.Automatic;
     }
   }
 
@@ -593,12 +460,10 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
       if (!maskLayer.IsIndoorWall(thing.Position + offset)) return;
     }
 
-    var north = direction is Diagonals.NorthEast or Diagonals.NorthWest;
-    var flipped = direction is Diagonals.NorthEast or Diagonals.SouthWest;
+    var flipped = WallDrawing.Flipped(direction);
     var index = flipped ? TrisIndexFlipped : TrisIndex;
 
-    var vertsDirection = north ? finishPrint ? Condition.SouthFinish : Condition.North :
-      finishPrint ? Condition.NorthFinish : Condition.South;
+    var vertsDirection = WallDrawing.DiagonalCondition(direction, finishPrint);
     foreach (var vertsItem in settings.settingItems.Values)
     {
       if (!vertsItem.visible || vertsItem.condition != vertsDirection ||
@@ -698,7 +563,7 @@ public class Graphic_LinkedDiagonal(Graphic subGraphic) : Graphic_LinkedCornerFi
   }
 
   [Flags]
-  protected enum Diagonals
+  protected internal enum Diagonals
   {
     None = 0,
     NorthEast = 1 << 0,

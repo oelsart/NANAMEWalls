@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NANAMEWalls\NanameWalls.csproj" />
+    <InternalsVisibleTo Include="Test_NanameWalls" />
   </ItemGroup>
 
   <Target Name="UpdateVersion"

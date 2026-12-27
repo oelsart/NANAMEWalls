@@ -2,6 +2,7 @@ using UnityEngine;
 using Verse;
 using static NanameWalls.MeshSettings;
 using static NanameWalls.MeshSettings.SettingItem;
+using Diagonals = NanameWalls.Graphic_LinkedDiagonal.Diagonals;
 
 
 
@@ -31,7 +32,9 @@ internal sealed class WallEditorWindow : Window
     private bool categoriesChanged;
     private SquareCopy clipboard;
     private MeshSettings wallClipboard;
-    private WallPreviewSimulation.Instance dragInstance;
+    private Instance dragInstance;
+
+    private readonly record struct Instance(Condition Condition, bool Flipped, float X = 0f, float Z = 0f);
 
     private sealed class SquareCopy
     {
@@ -43,6 +46,70 @@ internal sealed class WallEditorWindow : Window
         internal int Repeat;
     }
 
+    internal readonly struct PreviewContext(int[] neighbors, ConnectionMode[] modes, bool roofed, MeshSettings settings)
+        : IWallDrawingContext
+    {
+        public bool AllowV => settings.allowVShaped;
+        public bool Has(int direction) => neighbors[direction] != 0 &&
+            (neighbors[direction] != 2 || NanameWalls.Mod.Settings.linkWithDifferentWall);
+        public bool Other(int direction) => neighbors[direction] == 2;
+        public bool Automatic(int diagonal) => modes[diagonal] == ConnectionMode.Automatic;
+
+        public bool Clear(int direction, int diagonal, bool automaticAllowed) =>
+            WallDrawing.ClearFor(new PreviewClearContext(neighbors, modes[diagonal], roofed, settings,
+                direction, diagonal), automaticAllowed);
+    }
+
+    private static IEnumerable<Instance> Instances(WallDrawing.Plan plan)
+    {
+        if (plan.HalfLinked) yield return new Instance(Condition.HalfLinked, plan.East);
+        if (!plan.AnyLinked) yield return new Instance(Condition.NoLinked, false);
+        if ((plan.Others & Diagonals.NorthEast) != 0) yield return new Instance(Condition.LinkedOther, false);
+        if ((plan.Others & Diagonals.NorthWest) != 0) yield return new Instance(Condition.LinkedOther, true);
+        if ((plan.Others & Diagonals.SouthEast) != 0) yield return new Instance(Condition.LinkedOther, true, 1f, -1f);
+        if ((plan.Others & Diagonals.SouthWest) != 0) yield return new Instance(Condition.LinkedOther, false, -1f, -1f);
+        for (var i = 0; i < 4; i++)
+        {
+            var direction = (Diagonals)(1 << i);
+            if ((plan.Flags & direction) != Diagonals.None)
+                yield return new Instance(WallDrawing.DiagonalCondition(direction, false), WallDrawing.Flipped(direction));
+        }
+        foreach (var direction in WallDrawing.FinalizeOrder)
+            if ((plan.Finish & direction) != Diagonals.None)
+                yield return new Instance(WallDrawing.DiagonalCondition(direction, true), WallDrawing.Flipped(direction));
+    }
+
+    private readonly struct PreviewClearContext(int[] neighbors, ConnectionMode mode, bool roofed,
+        MeshSettings settings, int direction, int diagonal) : IWallClearContext
+    {
+        public bool InBounds => true;
+        public ConnectionMode Mode => mode;
+        public bool North
+        {
+            get
+            {
+                var directionZ = direction == WallDrawing.N ? 1 : direction == WallDrawing.S ? -1 : 0;
+                var diagonalZ = diagonal is WallDrawing.NE or WallDrawing.NW ? 1 : -1;
+                return directionZ != Math.Max(0, diagonalZ);
+            }
+        }
+        public bool ForcedDent => settings.forceDent && direction == WallDrawing.N ||
+                                  settings.forceDentOpposite && direction == WallDrawing.S;
+        public bool SubstructureBoundary => false;
+        public bool OtherForcedDent
+        {
+            get
+            {
+                if (neighbors[diagonal] != 1) return false;
+                var otherDirection = WallDrawing.OtherDirection(direction, diagonal);
+                return settings.forceDent && otherDirection == WallDrawing.N ||
+                       settings.forceDentOpposite && otherDirection == WallDrawing.S;
+            }
+        }
+        public bool Roofed => roofed;
+        public bool Blocked => neighbors[direction] != 0;
+    }
+
     private static string T(string key) => ("NAW.VisualEditor." + key).Translate().ToString();
 
     internal WallEditorWindow()
@@ -52,7 +119,7 @@ internal sealed class WallEditorWindow : Window
         doCloseX = true;
         closeOnClickedOutside = false;
         absorbInputAroundWindow = false;
-        neighbors[WallPreviewSimulation.NE] = 1;
+        neighbors[WallDrawing.NE] = 1;
     }
 
     public override void PostClose()
@@ -273,8 +340,10 @@ internal sealed class WallEditorWindow : Window
         }
         GUI.enabled = wasEnabled;
 
-        var active = WallPreviewSimulation.GetInstances(neighbors, settings.allowVShaped,
-            settings.forceDent, settings.forceDentOpposite, 0, modes, roofed).Select(i => i.Condition).ToHashSet();
+        var context = new PreviewContext(neighbors, modes, roofed, settings);
+        var flags = WallDrawing.Flags(ref context);
+        var active = Instances(WallDrawing.GetPlan(ref context, flags))
+            .Select(i => i.Condition).ToHashSet();
         var outRect = new Rect(rect.x, button.y + 32f, rect.width, Mathf.Max(1f, rect.yMax - button.y - 32f));
         var view = new Rect(0f, 0f, Mathf.Max(1f, rect.width - 20f), squares.Count * 26f);
         Widgets.BeginScrollView(outRect, ref squareScroll, view);
@@ -320,11 +389,12 @@ internal sealed class WallEditorWindow : Window
         var right = new Rect(half + 8f, row.y, size, size);
         var graphic = def.graphicData?.Graphic;
         var mat = graphic is Graphic_Linked linked ? linked.SubGraphic?.MatSingle : graphic?.MatSingle;
-        var instances = WallPreviewSimulation.GetInstances(neighbors, settings.allowVShaped,
-            settings.forceDent, settings.forceDentOpposite, 0, modes, roofed).ToList();
+        var context = new PreviewContext(neighbors, modes, roofed, settings);
+        var flags = WallDrawing.Flags(ref context);
+        var instances = Instances(WallDrawing.GetPlan(ref context, flags)).ToList();
         var instance = instances.FirstOrDefault(i => i.Condition == item.condition);
         if (instance.Condition != item.condition)
-            instance = new WallPreviewSimulation.Instance(item.condition, false);
+            instance = new Instance(item.condition, false);
         if (dragIndex >= 0 && dragPanel == 1) instance = dragInstance;
         DrawSimulation(left, mat, settings, item, uv, instances, instance);
         DrawTexture(right, mat, uv);
@@ -364,11 +434,11 @@ internal sealed class WallEditorWindow : Window
             }
             var direction = (x, y) switch
             {
-                (0, 0) => 8 + WallPreviewSimulation.N,
-                (0, 1) => WallPreviewSimulation.N,
-                (1, 1) => WallPreviewSimulation.NE,
-                (1, 2) => WallPreviewSimulation.E,
-                (2, 2) => 8 + WallPreviewSimulation.E,
+                (0, 0) => WallDrawing.Far + WallDrawing.N,
+                (0, 1) => WallDrawing.N,
+                (1, 1) => WallDrawing.NE,
+                (1, 2) => WallDrawing.E,
+                (2, 2) => WallDrawing.Far + WallDrawing.E,
                 _ => -1
             };
             if (direction < 0) continue;
@@ -427,9 +497,9 @@ internal sealed class WallEditorWindow : Window
 
     private static int ViewDirection(int x, int y) => (x, y) switch
     {
-        (0, 0) => WallPreviewSimulation.N,
-        (1, 1) => WallPreviewSimulation.E,
-        (1, 0) => WallPreviewSimulation.NE,
+        (0, 0) => WallDrawing.N,
+        (1, 1) => WallDrawing.E,
+        (1, 0) => WallDrawing.NE,
         _ => -1
     };
     private static void SetRepeat(MeshSettings settings, SettingItem item, int value)
@@ -445,7 +515,7 @@ internal sealed class WallEditorWindow : Window
         repeat.repeat = value;
     }
 
-    private Vector2 Project(Vector3 v, float size, WallPreviewSimulation.Instance instance)
+    private Vector2 Project(Vector3 v, float size, Instance instance)
     {
         var p = new Vector2((instance.Flipped ? -v.x : v.x) + instance.X, v.z + instance.Z);
         var cell = size / PreviewSpan;
@@ -477,7 +547,7 @@ internal sealed class WallEditorWindow : Window
         Mathf.Clamp(settings.settingItems.Values.FirstOrDefault(i => i.type == SettingType.Repeat && i.link == label)?.repeat ?? 1, 1, 9);
 
     private void DrawSimulation(Rect rect, Material mat, MeshSettings settings, SettingItem selectedItem, SettingItem selectedUv,
-        List<WallPreviewSimulation.Instance> instances, WallPreviewSimulation.Instance selectedInstance)
+        List<Instance> instances, Instance selectedInstance)
     {
         Widgets.BeginGroup(rect);
         try
@@ -510,13 +580,13 @@ internal sealed class WallEditorWindow : Window
                 }
                 Widgets.DrawBox(r);
             }
-            var halfLinked = neighbors[0] == 0 && neighbors[2] == 0 &&
-                             ((neighbors[1] != 0) ^ (neighbors[3] != 0));
-            var anyLinked = neighbors.Take(4).Any(n => n != 0);
-            if (mat?.mainTexture != null && (!settings.skipOriginalPrint || anyLinked && !halfLinked))
+            var context = new PreviewContext(neighbors, modes, roofed, settings);
+            var flags = WallDrawing.Flags(ref context);
+            var plan = WallDrawing.GetPlan(ref context, flags);
+            if (mat?.mainTexture != null && (!settings.skipOriginalPrint || plan.AnyLinked && !plan.HalfLinked))
             {
-                var source = (UVSource)WallPreviewSimulation.AtlasMask(neighbors, settings.allowVShaped,
-                    settings.forceDent, settings.forceDentOpposite, 0, modes, roofed, settings.noChangeLinkState);
+                var source = (UVSource)WallDrawing.AtlasMask(ref context, flags,
+                    settings.noChangeLinkState);
                 var centerRect = new Rect(0f, cell, cell, cell);
                 DrawAtlas(centerRect, mat, source);
             }
@@ -544,8 +614,8 @@ internal sealed class WallEditorWindow : Window
                 TooltipHandler.TipRegion(marker, Directions[direction] + " · " + T("Far"));
             }
             var markerLength = Mathf.Min(28f, cell * 0.5f);
-            FarMarker(new Rect(cell / 2f - markerLength / 2f, 0f, markerLength, 4f), WallPreviewSimulation.N);
-            FarMarker(new Rect(size - 4f, cell * 1.5f - markerLength / 2f, 4f, markerLength), WallPreviewSimulation.E);
+            FarMarker(new Rect(cell / 2f - markerLength / 2f, 0f, markerLength, 4f), WallDrawing.N);
+            FarMarker(new Rect(size - 4f, cell * 1.5f - markerLength / 2f, 4f, markerLength), WallDrawing.E);
         }
         finally { Widgets.EndGroup(); }
     }
@@ -559,7 +629,7 @@ internal sealed class WallEditorWindow : Window
 
 
     private void DrawMeshQuad(float size, SettingItem item, SettingItem uv, Material mat,
-        WallPreviewSimulation.Instance instance, int repeat)
+        Instance instance, int repeat)
     {
         if (item.vectors is not { Count: 4 } || uv.vectors is not { Count: 4 }) return;
         var points = item.vectors.Select(v =>
@@ -639,7 +709,7 @@ internal sealed class WallEditorWindow : Window
     }
 
     private void HandleDrag(Rect rect, int panel, SettingItem item, SettingItem uv,
-        WallPreviewSimulation.Instance instance)
+        Instance instance)
     {
         var vectors = panel == 1 ? item.vectors : uv?.vectors;
         if (vectors is not { Count: 4 }) return;
