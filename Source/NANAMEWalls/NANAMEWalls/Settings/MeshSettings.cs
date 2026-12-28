@@ -37,45 +37,115 @@ public class MeshSettings : IExposable
   public static void Init()
   {
     defaultSettings = [];
-    var settingsFilename = Path.Combine(NanameWalls.Mod.Content.RootDir, "DefaultSettings.xml");
-    try
+    Dictionary<string, string> redirectSettings = [];
+    Load(NanameWalls.Mod.Content);
+    foreach (var mod in LoadedModManager.RunningModsListForReading)
     {
-      if (File.Exists(settingsFilename))
-      {
-        Scribe.loader.InitLoading(settingsFilename);
-        try
-        {
-          var children = Scribe.loader.curXmlParent.ChildNodes;
-
-          foreach (XmlNode child in children)
-          {
-            MeshSettings settings = null;
-            if (child.Attributes?.GetNamedItem("Redirect") is { Value: { } value } &&
-                defaultSettings.TryGetValue(value, out var redirectSettings))
-            {
-              settings = redirectSettings;
-            }
-            else
-            {
-              Scribe_Deep.Look(ref settings, child.Name);
-            }
-
-            defaultSettings[child.Name] = settings;
-          }
-        }
-        finally
-        {
-          Scribe.loader.FinalizeLoading();
-        }
-      }
-    }
-    catch (Exception ex)
-    {
-      Log.Warning(
-        $"[NANAME Walls] Caught exception while loading default settings data. Generating fresh settings. The exception was: {ex}");
+	    if (mod == NanameWalls.Mod.Content)
+		    continue;
+	    Load(mod);
     }
 
-    defaultSettings ??= [];
+    foreach (var key in redirectSettings.Keys.ToArray())
+    {
+	    if (ResolveRedirect(key, redirectSettings, [], out var settings))
+	    {
+		    defaultSettings[key] = settings;
+	    }
+    }
+    return;
+
+    void Load(ModContentPack mod)
+    {
+	    string filePath = null;
+	    foreach (var loadedFolder in mod.foldersToLoadDescendingOrder)
+	    {
+		    if (!Directory.Exists(loadedFolder))
+			    continue;
+
+		    var directory = Directory.EnumerateDirectories(loadedFolder).FirstOrDefault(static d =>
+			    string.Compare(Path.GetFileName(d), "NanameWalls", StringComparison.CurrentCultureIgnoreCase) == 0);
+		    if (directory is null)
+			    continue;
+
+		    var settingsFilename = GenFile.ResolveCaseInsensitiveFilePath(directory, "DefaultSettings.xml");
+		    if (File.Exists(settingsFilename))
+		    {
+			    filePath = settingsFilename;
+			    break;
+		    }
+	    }
+	    if (filePath is null)
+		    return;
+
+	    try
+	    {
+		    Scribe.loader.InitLoading(filePath);
+		    try
+		    {
+			    var children = Scribe.loader.curXmlParent.ChildNodes;
+
+			    foreach (XmlNode child in children)
+			    {
+				    if (child.Attributes?.GetNamedItem("Redirect") is { Value: { } value })
+				    {
+					    redirectSettings[child.Name] = value;
+					    defaultSettings.Remove(child.Name);
+				    }
+				    else
+				    {
+					    MeshSettings settings = null;
+					    Scribe_Deep.Look(ref settings, child.Name);
+					    if (settings is not null)
+					    {
+						    defaultSettings[child.Name] = settings;
+						    redirectSettings.Remove(child.Name);
+					    }
+				    }
+			    }
+		    }
+		    finally
+		    {
+			    Scribe.loader.FinalizeLoading();
+		    }
+	    }
+	    catch (Exception ex)
+	    {
+		    Log.Warning(
+			    $"[NANAME Walls] Caught exception while loading default settings data from {mod.Name}. The exception was: {ex}");
+	    }
+    }
+
+    static bool ResolveRedirect(string key, Dictionary<string, string> redirects,
+	    HashSet<string> resolving, out MeshSettings settings)
+    {
+	    if (!resolving.Add(key))
+	    {
+		    Log.Warning($"[NANAME Walls] Redirect cycle detected at '{key}' in default settings.");
+		    settings = null;
+		    return false;
+	    }
+
+	    try
+	    {
+		    if (!redirects.TryGetValue(key, out var target))
+		    {
+			    return defaultSettings.TryGetValue(key, out settings);
+		    }
+
+		    if (ResolveRedirect(target, redirects, resolving, out settings))
+		    {
+			    return true;
+		    }
+
+		    Log.Warning($"[NANAME Walls] Redirect target '{target}' for '{key}' was not found.");
+		    return false;
+	    }
+	    finally
+	    {
+		    resolving.Remove(key);
+	    }
+    }
   }
 
   public static MeshSettings DefaultSettingsFor(ThingDef def)
